@@ -1,5 +1,5 @@
 import './style.css';
-import { BOT_NAME, BOT_URL, CATEGORIES, LAT_HOT_MS, LAT_WARM_MS, REFRESH_MS, SERVICES } from './config.js';
+import { BOT_NAME, BOT_URL, CATEGORIES, LAT_HOT_MS, LAT_WARM_MS, REFRESH_MS, SERVICES, SLOW_MS } from './config.js';
 import { fetchServerState, fetchUr, openStream, removeReport, submitReport } from './api.js';
 import { describe } from './describe.js';
 import { normalizeLive } from './live.js';
@@ -313,6 +313,7 @@ function lineChart(el, values, { labels = [], fmt = (v) => nf(v), color = 'var(-
       el.innerHTML = '<p class="empty">กำลังสะสมข้อมูลสำหรับแสดงกราฟ...</p>';
     }
     el._lc = null;
+    el._pts = null;
     return;
   }
   const sig = `${values.join(',')}|${labels[0] ?? ''}|${labels[labels.length - 1] ?? ''}`;
@@ -335,7 +336,22 @@ function lineChart(el, values, { labels = [], fmt = (v) => nf(v), color = 'var(-
   <i class="lc-dot"></i><div class="lc-tip"></div>
   <div class="lc-axis"><span>${esc(labels[0] ?? '')}</span><span>${esc(labels[labels.length - 1] ?? '')}</span></div>`;
 
-  if (!el.dataset.drawn && !reduce) el.classList.add('draw');
+  const prev = el._pts;
+  el._pts = pts;
+  const morph = !reduce && booted && prev && prev.length > 1;
+  if (morph) { // เส้นกราฟไหลจากรูปเดิมไปรูปใหม่ ไม่วาดใหม่ตั้งแต่ต้น
+    const from = pts.map((pt, i) => { const f = (i / (pts.length - 1)) * (prev.length - 1), a0 = Math.floor(f), b0 = Math.min(prev.length - 1, a0 + 1); return [pt[0], prev[a0][1] + (prev[b0][1] - prev[a0][1]) * (f - a0)]; });
+    const ln = $('.line', el), ar = $('.area', el), t0 = performance.now();
+    cancelAnimationFrame(el._mf);
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 4);
+      const d = smooth(pts.map((pt, i) => [pt[0], from[i][1] + (pt[1] - from[i][1]) * e]));
+      ln.setAttribute('d', d); ar.setAttribute('d', `${d} L${W},${H} L0,${H} Z`);
+      if (k < 1) el._mf = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+  if (!morph && !el.dataset.drawn && !reduce) el.classList.add('draw');
   else el.classList.remove('draw');
   el.dataset.drawn = '1';
   el._lc = { pts: pts.map(([x, y]) => [x / W, y / H]), vs, labels, fmt };
@@ -724,11 +740,36 @@ function buildServiceGroups() {
 
 let barRange = '6h';
 let barSwapT = 0;
-function syncSeg(c) {
-  const on = c?.querySelector('button.on'), pill = c?.querySelector('.seg-pill');
-  if (!on || !pill || !on.offsetWidth) return;
-  pill.style.width = `${on.offsetWidth}px`;
-  pill.style.transform = `translateX(${on.offsetLeft}px)`;
+function stretchPill(pill, on) {
+  if (!pill || !on || !on.offsetWidth) return;
+  const l1 = on.offsetLeft, w1 = on.offsetWidth;
+  if (pill._l == null || reduce) { pill.style.width = `${w1}px`; pill.style.transform = `translateX(${l1}px)`; }
+  else if (pill._l !== l1 || pill._w !== w1) { // ยืดคลุมทั้งสองปุ่มก่อน แล้วหดเข้าปุ่มใหม่ เหมือนหยดของเหลว
+    const left = Math.min(pill._l, l1), right = Math.max(pill._l + pill._w, l1 + w1);
+    pill.style.width = `${right - left}px`; pill.style.transform = `translateX(${left}px)`;
+    clearTimeout(pill._t);
+    pill._t = setTimeout(() => { pill.style.width = `${w1}px`; pill.style.transform = `translateX(${l1}px)`; }, 170);
+  }
+  pill._l = l1; pill._w = w1;
+}
+function syncSeg(c) { stretchPill(c?.querySelector('.seg-pill'), c?.querySelector('button.on')); }
+
+/** กรอบ/กราฟยืดหรือหดความสูงอย่างนุ่มนวลเมื่อเนื้อหาเปลี่ยน (มี overshoot เล็กน้อยให้ดูเด้งเหมือนหยด) */
+function morphBoxes(fn) {
+  const boxes = reduce ? [] : $$('#view-history .panel, #kpis');
+  const h0 = boxes.map((b) => b.offsetHeight);
+  boxes.forEach((b) => { b.style.transition = 'none'; b.style.height = ''; });
+  fn();
+  boxes.forEach((b, i) => {
+    const h1 = b.offsetHeight;
+    if (Math.abs(h1 - h0[i]) < 2) return;
+    b.style.height = `${h0[i]}px`; b.style.overflow = 'hidden';
+    void b.offsetHeight;
+    b.style.transition = 'height .75s cubic-bezier(.34,1.35,.5,1)';
+    b.style.height = `${h1}px`;
+    clearTimeout(b._mt);
+    b._mt = setTimeout(() => { b.style.height = ''; b.style.transition = ''; b.style.overflow = ''; }, 780);
+  });
 }
 const BAR_WIN = { '1h': 3600e3, '6h': 6 * 3600e3, '24h': 24 * 3600e3 };
 const BAR_CAP = { '1h': '1 ชม.ที่แล้ว', '6h': '6 ชม.ที่แล้ว', '24h': '24 ชม.ที่แล้ว', '7d': '7 วันที่แล้ว', '30d': '30 วันที่แล้ว' };
@@ -762,7 +803,7 @@ function urCardBars(svc, ur) {
     if (!rts.length && !down) return null;
     const ms = rts.map((r) => r[1]).filter((v) => v > 0);
     const avg = ms.length ? Math.round(ms.reduce((x, y) => x + y, 0) / ms.length) : 0;
-    return { ...base, state: down ? 'down' : 'up', lat: down ? '' : latCls(avg), startT: a, endT: e, avgMs: avg, maxMs: ms.length ? Math.max(...ms) : 0, minMs: ms.length ? Math.min(...ms) : 0, counts: { up: down ? 0 : rts.length, warn: 0, down: down ? 1 : 0 }, samples: rts.map((r) => ({ t: r[0], state: 'up', ms: r[1] })) };
+    return { ...base, state: down ? 'down' : avg >= SLOW_MS ? 'warn' : 'up', lat: '', startT: a, endT: e, avgMs: avg, maxMs: ms.length ? Math.max(...ms) : 0, minMs: ms.length ? Math.min(...ms) : 0, counts: { up: down ? 0 : rts.length, warn: 0, down: down ? 1 : 0 }, samples: rts.map((r) => ({ t: r[0], state: 'up', ms: r[1] })) };
   });
 }
 
@@ -787,7 +828,6 @@ function updateServiceCard(svc, recs = validRecs()) {
   if (!card || !r) return;
 
   card.dataset.state = r.state;
-  card.dataset.lat = r.state === 'down' ? '' : latCls(r.ms);
   const pillT = $('.pill-t', card);
   if (pillT.textContent !== LABEL[r.state]) pillT.textContent = LABEL[r.state];
 
@@ -1154,13 +1194,7 @@ function resetHistorySigs() {
   if (k) k._built = false;
 }
 
-function syncPeriodPill() {
-  const on = $('#periodTabs button.on');
-  const pill = $('#periodPill');
-  if (!on || !pill || !on.offsetWidth) return;
-  pill.style.width = `${on.offsetWidth}px`;
-  pill.style.transform = `translateX(${on.offsetLeft}px)`;
-}
+function syncPeriodPill() { stretchPill($('#periodPill'), $('#periodTabs button.on')); }
 
 let periodSwapTimer = 0;
 function changePeriod(next) {
@@ -1175,8 +1209,7 @@ function changePeriod(next) {
   const hosts = SWAP_HOSTS.map((s) => $(s)).filter(Boolean);
   const apply = () => {
     rt.hidden = next !== 'time';
-    resetHistorySigs();
-    renderHistory();
+    morphBoxes(() => { resetHistorySigs(); renderHistory(); });
     hosts.forEach((el) => {
       el.classList.remove('swap-out', 'swap-in');
       if (reduce) return;
@@ -2163,9 +2196,8 @@ async function init() {
     const b = e.target.closest('button'); if (!b) return;
     range = Number(b.dataset.r);
     $$('#rangeTabs button').forEach((x) => x.classList.toggle('on', x === b));
-    delete $('#latChart').dataset.drawn;
     delete $('#latChart')._sig;
-    renderHistory();
+    morphBoxes(renderHistory);
   });
   $('#incFilter').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;

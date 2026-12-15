@@ -1075,3 +1075,10 @@ h1{font-weight:600;letter-spacing:-.025em}
   .up-pct{text-align:left}.up-pct::before{content:attr(data-l);display:block;font:400 10px/1.2 var(--font);color:var(--mute)}
   .svc .bars{height:18px}
 }
+
+/* ===== v7: ยืด/หยดเมื่อเปลี่ยนช่วงเวลา ===== */
+.period-pill,.seg-pill{transition:transform .4s cubic-bezier(.22,1,.36,1),width .4s cubic-bezier(.22,1,.36,1)}
+.cells-in .hc i,.swap-in .hc i,.cells-in .up-bars i,.swap-in .up-bars i{transform-origin:50% 0;animation:dripIn .75s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--ci,0)*14ms)}
+.cells-in .outage-item,.swap-in .outage-item{transform-origin:50% 0;animation:dripIn .75s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--oi,0)*55ms)}
+@keyframes dripIn{0%{scale:1 0;opacity:0}60%{scale:1 1.18;opacity:1}100%{scale:1 1}}
+@media(prefers-reduced-motion:reduce){.cells-in .hc i,.swap-in .hc i,.cells-in .outage-item,.swap-in .outage-item{animation:none}}

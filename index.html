@@ -18,12 +18,8 @@
 #ldUi.fade{opacity:0}
 .ldR{animation:ldRise .9s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--d,0s)}
 @keyframes ldRise{from{opacity:0;translate:0 24px}}
-#ldLogo{position:fixed;z-index:202;left:clamp(24px,5vw,64px);top:clamp(24px,4.5vw,52px);width:56px;height:56px;border-radius:15px;background:#17191c;color:#fff;display:grid;place-items:center;transform-origin:0 0;transition:transform 1.1s cubic-bezier(.65,0,.35,1);animation:ldRise .8s cubic-bezier(.22,1.3,.36,1) both}
-#ldLogo svg{width:34px;height:34px}
-#ldLogo i{position:absolute;right:-4px;top:-4px;width:12px;height:12px;border-radius:50%;background:#e8a317;border:2px solid #f7f6f2;transition:background .4s}
-#ld.ok~#ldLogo i{background:#2f9e6e}
-#ldHead{position:absolute;left:clamp(24px,5vw,64px);right:clamp(24px,5vw,64px);top:clamp(24px,4.5vw,52px);height:56px;display:flex;align-items:center;justify-content:space-between}
-#ldBrand{margin-left:72px;line-height:1.25}#ldBrand b{display:block;font-size:18px;font-weight:600}#ldBrand span{font-size:13px;color:#6b6f76}
+#ld.ok~#ldHead{position:absolute;left:clamp(24px,5vw,64px);right:clamp(24px,5vw,64px);top:clamp(24px,4.5vw,52px);height:56px;display:flex;align-items:center;justify-content:space-between}
+#ldBrand{line-height:1.25}#ldBrand b{display:block;font-size:18px;font-weight:600}#ldBrand span{font-size:13px;color:#6b6f76}
 #ldChip{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b6f76;border:1px solid #e4e2db;background:#fff;border-radius:999px;padding:6px 14px}
 #ldChip i{width:8px;height:8px;border-radius:50%;background:#e8a317;animation:ldBlink 1s ease-in-out infinite}
 @keyframes ldBlink{50%{opacity:.3;scale:.7}}
@@ -49,10 +45,14 @@
 #ldBars i{flex:1;height:100%;background:#e4e2db;border-radius:3px 3px 0 0;transform-origin:bottom;animation:ldBarIn .8s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(.4s + var(--i)*16ms);transition:background .4s}
 #ldBars i.on{background:#2f9e6e;animation:ldBarIn .8s cubic-bezier(.22,1,.36,1) both,ldBar 2.4s ease-in-out infinite;animation-delay:calc(.4s + var(--i)*16ms),calc(var(--i)*-.12s)}
 @keyframes ldBarIn{from{opacity:0;translate:0 30px}}@keyframes ldBar{50%{scale:1 .6}}
-body:not(.ld-done) .brand .logo{opacity:0}
+body.is-ready .brand .logo{animation:logoPop .9s cubic-bezier(.34,1.56,.64,1) both}@keyframes logoPop{from{scale:.5;opacity:0}}
 .app-frame{transition:opacity 1s ease,scale 1.2s cubic-bezier(.22,1,.36,1)}body:not(.is-ready) .app-frame{opacity:0;scale:.985}
-@media(max-width:700px){#ldSteps,#ldBrand span{display:none}#ldWaveBox{height:18vh}#ldChip{padding:5px 11px;font-size:12px}#ldLogo{width:48px;height:48px}#ldLogo svg{width:29px;height:29px}#ldBrand{margin-left:60px}#ldBars{height:44px}}
-@media(prefers-reduced-motion:reduce){#ldWaveBox{animation:none;clip-path:none}#ldWave,#ldBars i,#ldChip i{animation:none}}
+#ld{cursor:pointer;touch-action:none;user-select:none}
+#ldHint{position:absolute;left:0;right:0;top:calc(50% + 14vh);text-align:center;font-size:13px;color:#8a8d93}#ldHint b{color:#17191c;font-variant-numeric:tabular-nums}
+#ldNum{display:inline-block}#ldNum.beat{animation:ldBump .35s cubic-bezier(.34,1.56,.64,1)}@keyframes ldBump{40%{scale:1.07}}
+.ldRip{position:absolute;width:10px;height:10px;margin:-5px;border:2px solid #2f9e6e;border-radius:50%;pointer-events:none;animation:ldRip 1s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes ldRip{to{scale:14;opacity:0}}
+@media(max-width:700px){#ldSteps,#ldBrand span{display:none}#ldWaveBox{height:18vh}#ldChip{padding:5px 11px;font-size:12px}@media(prefers-reduced-motion:reduce){#ldWaveBox{animation:none;clip-path:none}#ldWave,#ldBars i,#ldChip i{animation:none}}
 </style>
 </head>
 <body>
@@ -66,7 +66,6 @@ body:not(.ld-done) .brand .logo{opacity:0}
 
   <!-- หน้าโหลดเต็มจอเกี่ยวกับสถานะ: โค้ดทั้งหมดอยู่ในไฟล์นี้ เพื่อให้ขึ้นทันทีก่อนสคริปต์หลักโหลด -->
   <div id="ld" aria-hidden="true"></div>
-  <div id="ldLogo"><svg viewBox="0 0 32 32"><path d="M4 17h5l3-8 5 15 3-9 2 2h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i></div>
   <div id="ldUi" role="status" aria-live="polite">
     <div id="ldHead">
       <div id="ldBrand" class="ldR" style="--d:.15s"><b>ThanawatBot</b><span>System Status · ตรวจสอบสถานะระบบ</span></div>
@@ -75,24 +74,30 @@ body:not(.ld-done) .brand .logo{opacity:0}
     <div id="ldWaveBox"><svg id="ldWave" viewBox="0 0 3120 200" preserveAspectRatio="none"><path d="M0 100 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74"/></svg></div>
     <div id="ldPct" class="ldR" style="--d:.5s"><span id="ldNum">0</span><small>%</small></div>
     <div id="ldTxt" class="ldR" style="--d:.65s">กำลังเตรียมหน้าจอ...</div>
+    <div id="ldHint" class="ldR" style="--d:.8s">แตะหน้าจอเพื่อส่งชีพจร · ลากนิ้วดูแท่งขยับ</div>
     <ul id="ldSteps"><li data-s="connect" class="ldR" style="--d:0.6s"><i></i>เชื่อมต่อเซิร์ฟเวอร์</li><li data-s="status" class="ldR" style="--d:0.7s"><i></i>ดึงสถานะจาก UptimeRobot</li><li data-s="history" class="ldR" style="--d:0.8s"><i></i>ประมวลผลประวัติ</li><li data-s="render" class="ldR" style="--d:0.9s"><i></i>จัดเตรียมหน้าจอ</li></ul>
     <div id="ldBars"></div>
   </div>
   <script>
   (function(){
     var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,g=function(i){return document.getElementById(i);},
-        ld=g('ld'),ui=g('ldUi'),logo=g('ldLogo'),num=g('ldNum'),txt=g('ldTxt'),bars=g('ldBars'),chip=g('ldChipTxt'),
+        ld=g('ld'),ui=g('ldUi'),num=g('ldNum'),txt=g('ldTxt'),bars=g('ldBars'),chip=g('ldChipTxt'),
         steps=[].slice.call(document.querySelectorAll('#ldSteps li')),ORDER=['connect','status','history','render'];
     var nb=Math.max(24,Math.min(80,Math.round(innerWidth/20))),h='';
     for(var i=0;i<nb;i++)h+='<i style="--i:'+i+'"></i>';
     bars.innerHTML=h;var bs=bars.children,lit=0;
+    var taps=0,hint=g('ldHint');
+    ld.addEventListener('pointerdown',function(e){taps++;var r=document.createElement('i');r.className='ldRip';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';ld.appendChild(r);setTimeout(function(){r.remove();},1000);
+      num.classList.remove('beat');void num.offsetWidth;num.classList.add('beat');hint.innerHTML='ส่งชีพจรแล้ว <b>'+taps+'</b> ครั้ง';});
+    ld.addEventListener('pointermove',function(e){var f=e.clientX/innerWidth*nb;for(var i=0;i<nb;i++)bs[i].style.translate='0 '+(-Math.max(0,1-Math.abs(i-f)/5)*26)+'px';});
+    setTimeout(function(){if(!done&&!taps)hint.textContent='ใช้เวลานานกว่าปกติ ลองแตะหน้าจอเล่นระหว่างรอได้';},6000);
     var tgt=6,shown=0,ceil=12,raf=0,done=false,t0=performance.now();
     function setStep(k,all){var x=all?4:ORDER.indexOf(k);steps.forEach(function(li,j){li.classList.toggle('done',j<x);li.classList.toggle('now',j===x);});}
     setStep('connect');
     function paint(){if(done)return;var t=Math.min(ceil,Math.max(tgt,shown+.12));shown+=(t-shown)*.1;num.textContent=Math.round(shown);
       var n=Math.floor(shown/100*nb);while(lit<n&&lit<nb)bs[lit++].classList.add('on');raf=requestAnimationFrame(paint);}
     raf=requestAnimationFrame(paint);
-    function end(){ld.remove();ui.remove();logo.remove();document.body.classList.add('ld-done');}
+    function end(){ld.remove();ui.remove();document.body.classList.add('ld-done');}
     window.__ld={
       set:function(p,t,k){tgt=Math.max(tgt,p);ceil=Math.min(94,p+14);if(t)txt.textContent=t;if(k)setStep(k);},
       finish:function(ok,start,release,fin){
@@ -103,12 +108,11 @@ body:not(.ld-done) .brand .logo{opacity:0}
         setTimeout(function(){
           start();
           var tg=[].slice.call(document.querySelectorAll('.brand .logo')).filter(function(e){return e.offsetParent;})[0];
-          var a=logo.getBoundingClientRect(),b=tg?tg.getBoundingClientRect():null,cx=b?b.left+b.width/2:innerWidth/2,cy=b?b.top+b.height/2:innerHeight/2;
+          var b=tg?tg.getBoundingClientRect():null,cx=b?b.left+b.width/2:innerWidth/2,cy=b?b.top+b.height/2:innerHeight/2;
           ui.classList.add('fade');
           ld.style.clipPath='circle(0vmax at '+cx+'px '+cy+'px)';
-          if(b)logo.style.transform='translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px) scale('+(b.width/a.width)+')';
           setTimeout(release,450);
-          setTimeout(function(){document.body.classList.add('ld-done');logo.style.opacity='0';},1150);
+          setTimeout(function(){document.body.classList.add('ld-done');},1150);
           setTimeout(function(){fin();end();},1300);
         },Math.max(0,900-(performance.now()-t0))+750);
       }
