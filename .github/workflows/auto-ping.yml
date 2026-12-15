@@ -1,0 +1,53 @@
+name: Auto Ping ThanawatBot
+
+on:
+  schedule:
+    # เริ่มทุก 5 นาที (24/7) แล้ววนปิงต่อเนื่องทุก ~10 วินาทีตลอดช่วง แม้ไม่มีใครเปิดหน้าเว็บ
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: auto-ping
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies (only when pinging MongoDB directly)
+        if: ${{ vars.MONITOR_URL == '' }}
+        run: npm ci
+
+      - name: Run background probe (every ~10s for ~4.5 minutes)
+        env:
+          MONITOR_URL: ${{ vars.MONITOR_URL }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_HOST: ${{ secrets.MONGODB_HOST }}
+          MONGODB_USER: ${{ secrets.MONGODB_USER }}
+          MONGODB_PASS: ${{ secrets.MONGODB_PASS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          END=$((SECONDS + 270))
+          if [ -n "$MONITOR_URL" ]; then
+            # แต่ละคำขอ /api/cron ปิงเองต่อเนื่อง ~5 รอบ (ห่างกัน 10 วิ) จึงต่อกันได้เกือบไม่มีช่องว่าง
+            while [ $SECONDS -lt $END ]; do
+              curl -fsS --max-time 75 -H "Authorization: Bearer ${CRON_SECRET}" "${MONITOR_URL%/}/api/cron?rounds=5" || sleep 5
+              echo
+            done
+          elif [ -n "$MONGODB_URI" ] || [ -n "$MONGODB_HOST" ]; then
+            while [ $SECONDS -lt $END ]; do
+              node scripts/auto-ping.mjs || true
+              sleep 8
+            done
+          else
+            echo "Skip: ตั้งค่า MONITOR_URL ใน GitHub Variables หรือ MONGODB_URI ใน GitHub Secrets เพื่อเปิด Auto Ping"
+          fi

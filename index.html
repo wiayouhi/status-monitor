@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex,nofollow">
+  <title>ThanawatBot · สถานะบอทเพลงเรียลไทม์</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f6bff'/%3E%3Cpath d='M9 21V11l11-2.5v10' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='7.5' cy='21' r='2.5' fill='white'/%3E%3Ccircle cx='18.5' cy='18.5' r='2.5' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- ไล่สีสำหรับตัวโหลดประจำส่วน -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs><linearGradient id="plGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#5be0b0"/></linearGradient></defs>
+  </svg>
+
+  <!-- พื้นหลังเคลื่อนไหวเบา ๆ -->
+  <div class="ambient" aria-hidden="true">
+    <i class="amb a1"></i>
+    <i class="amb a2"></i>
+    <i class="amb-grid"></i>
+  </div>
+
+  <!-- แถบโหลดด้านบนสุด -->
+  <div class="top-progress" id="topProgress" aria-hidden="true"><i></i></div>
+
+  <!-- ออร่ารอบจอตอนรีเฟรชข้อมูล: เขียว = ปกติ · เหลือง = ช้า · แดง = ล่ม -->
+  <div class="aura" id="aura" aria-hidden="true"><i class="aura-glow"></i><i class="aura-ring"></i><canvas class="aura-dust" id="auraDust"></canvas></div>
+
+  <!-- หน้าจอโหลดเต็มจอพร้อมอนิเมชั่นเข้า-ออกต่อเนื่อง -->
+  <div class="boot-loader" id="bootLoader" role="status" aria-live="polite">
+    <div class="boot-bg" aria-hidden="true">
+      <i class="boot-orb bo1"></i>
+      <i class="boot-orb bo2"></i>
+      <i class="boot-ring-bg br1"></i>
+      <i class="boot-ring-bg br2"></i>
+    </div>
+    <div class="boot-stage">
+      <div class="boot-logo">
+        <span class="boot-halo"></span>
+        <svg viewBox="0 0 32 32"><path d="M9 21V11l11-2.5v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="21" r="2.3" fill="currentColor"/><circle cx="18.5" cy="18.5" r="2.3" fill="currentColor"/></svg>
+      </div>
+      <div class="boot-brand">
+        <strong>ThanawatBot</strong>
+        <span>Music Bot · Real-time Status Monitor</span>
+      </div>
+      <div class="boot-status" id="bootStatus">
+        <i class="boot-dot"></i>
+        <span id="bootSub">กำลังเตรียมหน้าจอ...</span>
+      </div>
+      <div class="boot-meter">
+        <div class="boot-bar"><i id="bootFill"></i></div>
+        <b class="boot-pct" id="bootPct">0%</b>
+      </div>
+      <ol class="boot-steps" id="bootSteps">
+        <li data-step="connect" class="now"><i></i>เชื่อมต่อเซิร์ฟเวอร์</li>
+        <li data-step="status"><i></i>ดึงสถานะล่าสุด</li>
+        <li data-step="history"><i></i>ประมวลผลประวัติ</li>
+        <li data-step="render"><i></i>จัดเตรียมหน้าจอ</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="app-frame" id="appFrame">
+    <!-- ==================== Desktop Sidebar (UI คอม) ==================== -->
+    <aside class="sidebar" id="sidebar" aria-label="เมนูหลักสำหรับคอมพิวเตอร์">
+      <div class="side-top">
+        <a class="brand" href="#overview" data-tab="overview" aria-label="ThanawatBot Status">
+          <span class="logo">
+            <svg viewBox="0 0 32 32"><path d="M9 21V11l11-2.5v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="21" r="2.3" fill="currentColor"/><circle cx="18.5" cy="18.5" r="2.3" fill="currentColor"/></svg>
+          </span>
+          <span class="brand-text">
+            <b>ThanawatBot</b>
+            <small>Music Bot Monitor</small>
+          </span>
+        </a>
+        <button type="button" class="side-collapse" id="sidebarToggle" title="ย่อ/ขยายเมนูด้านข้าง" aria-label="ย่อหรือขยายเมนูด้านข้าง">
+          <span data-ico="chevron"></span>
+        </button>
+      </div>
+
+      <div class="side-sec-label">เมนูหลัก</div>
+      <nav class="side-nav" id="sideNav">
+        <i class="side-indicator" id="sideIndicator" aria-hidden="true"></i>
+        <a href="#overview" data-tab="overview" class="on" style="--mi:0">
+          <span class="m-ico" data-ico="activity"></span>
+          <span class="m-txt">ภาพรวมบอท</span>
+        </a>
+        <a href="#services" data-tab="services" style="--mi:1">
+          <span class="m-ico" data-ico="grid"></span>
+          <span class="m-txt">บริการแยกหมวด</span>
+          <em class="nav-badge" id="navSvcBadge" hidden>0</em>
+        </a>
+        <a href="#history" data-tab="history" style="--mi:2">
+          <span class="m-ico" data-ico="clock"></span>
+          <span class="m-txt">ประวัติ &amp; ปัญหา</span>
+        </a>
+        <a href="#report" data-tab="report" style="--mi:3">
+          <span class="m-ico" data-ico="send"></span>
+          <span class="m-txt">แจ้งปัญหา</span>
+        </a>
+      </nav>
+
+      <div class="side-bottom">
+        <div class="side-telemetry" id="sideTelemetry">
+          <div class="tel-head">
+            <span class="tel-title"><i class="live-dot"></i>สถานะบอทสด</span>
+            <span class="tel-state" id="sideState">—</span>
+          </div>
+          <div class="tel-grid">
+            <div class="tel-item"><small>ปิง</small><b id="sidePing">—</b></div>
+            <div class="tel-item"><small>กำลังเล่น</small><b id="sidePlaying">—</b></div>
+            <div class="tel-item"><small>โหนด</small><b id="sideNodes">—</b></div>
+            <div class="tel-item"><small>เสถียร</small><b id="sideUptime">—</b></div>
+          </div>
+        </div>
+
+        <a class="side-ext" href="http://78.154.103.10:17605/" target="_blank" rel="noopener" title="เปิดหน้าเว็บ ThanawatBot">
+          <span data-ico="external"></span>
+          <span class="m-txt">เปิดเว็บ ThanawatBot</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ==================== พื้นที่หลัก ==================== -->
+    <div class="app-main">
+      <header class="topbar" id="top">
+        <a class="brand mobile-brand" href="#overview" data-tab="overview" aria-label="ThanawatBot Status">
+          <span class="logo">
+            <svg viewBox="0 0 32 32"><path d="M9 21V11l11-2.5v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="21" r="2.3" fill="currentColor"/><circle cx="18.5" cy="18.5" r="2.3" fill="currentColor"/></svg>
+          </span>
+          <span class="brand-text">
+            <b>ThanawatBot</b>
+            <small>สถานะบอทเพลง</small>
+          </span>
+        </a>
+
+        <div class="page-crumb">
+          <b id="pageCrumbTitle">ภาพรวมบอทและข้อมูลสด</b>
+          <small id="pageCrumbSub">ติดตามสถานะ ThanawatBot และโหนดเสียงแบบเรียลไทม์</small>
+        </div>
+
+        <nav class="nav" id="mainNav" aria-label="เมนูนำทาง">
+          <i class="nav-pill" id="navPill" aria-hidden="true"></i>
+          <a href="#overview" data-tab="overview" class="on"><span data-ico="activity"></span>ภาพรวม</a>
+          <a href="#services" data-tab="services"><span data-ico="grid"></span>บริการ <em class="nav-badge" id="mobSvcBadge" hidden>0</em></a>
+          <a href="#history" data-tab="history"><span data-ico="clock"></span>ประวัติ</a>
+          <a href="#report" data-tab="report"><span data-ico="send"></span>แจ้งปัญหา</a>
+        </nav>
+
+        <div class="top-actions">
+          <button type="button" class="cmd-btn" id="cmdBtn" title="ค้นหาบริการหรือคำสั่งด่วน (Ctrl+K)">
+            <span data-ico="search"></span>
+            <span class="cmd-label">ค้นหาด่วน</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <span class="sse-pill" id="ssePill" title="การเชื่อมต่อเรียลไทม์"><i></i><span id="sseTxt">กำลังเชื่อม</span></span>
+          <a class="bot-link" href="http://78.154.103.10:17605/" target="_blank" rel="noopener">
+            <span>ThanawatBot</span>
+            <span data-ico="external"></span>
+          </a>
+          <div class="refresh" id="refresh" role="status" aria-live="off" title="อัปเดตอัตโนมัติทุก 10 วินาที">
+            <svg class="ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15"/><circle class="ring-fg" id="ringFg" cx="18" cy="18" r="15"/></svg>
+            <span class="refresh-ico"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="refresh-txt" id="refreshTxt">กำลังตรวจ</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="shell">
+        <!-- ==================== 1. ภาพรวมบอท & ข้อมูลสด ==================== -->
+        <section class="view active" id="view-overview" data-view="overview">
+          <div class="hero spotlight-card">
+            <div class="hero-copy">
+              <div class="hero-badges">
+                <span class="chip" id="heroChip"><i class="live-dot"></i><span id="heroChipTxt">กำลังเชื่อมต่อ</span></span>
+                <span class="bot-tag"><span data-ico="music"></span>บอทเพลง Discord · ThanawatBot</span>
+              </div>
+              <h1 id="heroTitle">กำลังตรวจสอบ ThanawatBot</h1>
+              <p id="heroSub" class="hero-sub">กำลังดึงสถานะล่าสุดของบอทเพลง โหนดเสียง Lavalink และระบบ API</p>
+
+              <div class="stats" id="heroStats">
+                <button type="button" class="stat stat-btn" id="openOverviewBtn" title="คลิกเพื่อดูรายละเอียดภาพรวมบอททั้งหมด">
+                  <span class="stat-ico" data-ico="check"></span>
+                  <div><b id="stOnline">—</b><small>บริการที่ออนไลน์</small></div>
+                </button>
+                <div class="stat"><span class="stat-ico" data-ico="zap"></span><div><b id="stLatency">—</b><small>ตอบสนองเฉลี่ย</small></div></div>
+                <div class="stat"><span class="stat-ico" data-ico="clock"></span><div><b id="stUptime">—</b><small>ออนไลน์ย้อนหลัง</small></div></div>
+                <div class="stat"><span class="stat-ico" data-ico="activity"></span><div><b id="stChecked">—</b><small>อัปเดตล่าสุด</small></div></div>
+              </div>
+
+              <div class="sync-strip" id="syncStrip" data-mode="sync"><i class="sync-dot"></i><span id="syncTxt">กำลังโหลดข้อมูลจากเซิร์ฟเวอร์…</span></div>
+              <div id="netBanner" class="banner" hidden></div>
+            </div>
+
+            <div class="radar-wrap">
+              <div class="radar-card">
+                <div class="radar" id="radar" aria-label="เรดาร์สถานะบริการของ ThanawatBot">
+                  <i class="rg r1"></i><i class="rg r2"></i><i class="rg r3"></i>
+                  <i class="sweep"></i>
+                  <button type="button" class="radar-core" id="radarCore" title="คลิกเพื่อดูภาพรวมบอทแบบละเอียด">
+                    <b id="radarNum">—</b>
+                    <small id="radarLbl">บริการ</small>
+                    <span class="radar-cta">ดูรายละเอียด</span>
+                  </button>
+                  <div class="radar-tip" id="radarTip" hidden></div>
+                </div>
+                <p class="radar-hint"><span data-ico="search"></span>กดที่จุดบนเรดาร์หรือวงกลมตรงกลางเพื่อดูรายละเอียด</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ข้อมูลสดแยกหมวดหมู่ชัดเจน -->
+          <div class="sec-head">
+            <div>
+              <h2>ภาพรวมบอทและตัวเล่นเพลง</h2>
+              <p>อัปเดตเรียลไทม์อัตโนมัติ · กดที่การ์ดภาพรวมบอทเพื่อดูข้อมูลเชิงลึกทั้งหมด</p>
+            </div>
+            <span class="tag" id="liveTag">รอข้อมูล</span>
+          </div>
+
+          <div class="live-grid">
+            <article class="panel p-general clickable-panel spotlight-card" id="panelGeneral" tabindex="0" role="button" aria-label="ดูรายละเอียดภาพรวมบอท ThanawatBot">
+              <header class="panel-head">
+                <h3><span data-ico="bot"></span>ภาพรวมบอท ThanawatBot</h3>
+                <span class="detail-pill">ดูละเอียด <span data-ico="chevron"></span></span>
+              </header>
+              <div class="tiles" id="tilesGeneral"></div>
+            </article>
+
+            <article class="panel p-player clickable-panel spotlight-card" id="panelPlayer" tabindex="0" role="button" aria-label="ดูรายละเอียดตัวเล่นเพลงและโหนด">
+              <header class="panel-head">
+                <h3><span data-ico="music"></span>ตัวเล่นเพลง</h3>
+                <span class="eq-badge" id="eqBadge" hidden><i></i><i></i><i></i><span>กำลังเล่น</span></span>
+              </header>
+              <div class="tiles" id="tilesPlayer"></div>
+            </article>
+
+            <article class="panel p-nodes spotlight-card">
+              <header class="panel-head">
+                <h3><span data-ico="layers"></span>โหนดเสียง (Lavalink) <em id="nodeSummary"></em></h3>
+                <div class="mini-tabs" id="nodeFilter">
+                  <button type="button" data-nf="all" class="on">ทั้งหมด</button>
+                  <button type="button" data-nf="on">ออนไลน์</button>
+                  <button type="button" data-nf="off">ออฟไลน์</button>
+                </div>
+              </header>
+              <div class="nodes" id="nodes"></div>
+            </article>
+
+            <article class="panel p-chart spotlight-card">
+              <header class="panel-head">
+                <h3><span data-ico="activity"></span>สถิติตัวเล่นใน 24 ชั่วโมง <em id="chartPeak"></em></h3>
+              </header>
+              <div class="chart" id="chart"></div>
+            </article>
+
+            <article class="panel p-updates spotlight-card">
+              <header class="panel-head">
+                <h3><span data-ico="refresh"></span>อัปเดตล่าสุดของ ThanawatBot</h3>
+              </header>
+              <ol class="updates" id="updates"></ol>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== 2. บริการทั้งหมด (แยกหมวดหมู่) ==================== -->
+        <section class="view" id="view-services" data-view="services" hidden>
+          <div class="sec-head">
+            <div>
+              <h2>สถานะบริการแยกตามหมวดหมู่</h2>
+              <p>ตรวจทุกจุดของ ThanawatBot เรียลไทม์ทุก 10 วินาที · คลิกที่การ์ดเพื่อดูข้อมูลเชิงลึก</p>
+            </div>
+            <div class="filter-bar">
+              <div class="tabs" id="catFilter" role="tablist" aria-label="กรองตามหมวดหมู่">
+                <button class="on" data-c="all" type="button">ทุกหมวด</button>
+                <button data-c="music" type="button">บอทเพลง &amp; เสียง</button>
+                <button data-c="infra" type="button">API &amp; ระบบหลัก</button>
+                <button data-c="page" type="button">หน้าเว็บ</button>
+              </div>
+              <div class="tabs" id="svcFilter" role="tablist" aria-label="กรองตามสถานะ">
+                <button class="on" data-f="all" type="button">ทั้งหมด</button>
+                <button data-f="up" type="button">ปกติ</button>
+                <button data-f="bad" type="button">มีปัญหา</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="serviceGroups" class="svc-groups"></div>
+        </section>
+
+        <!-- ==================== 3. ประวัติ & ช่วงเวลาที่เคยมีปัญหา ==================== -->
+        <section class="view" id="view-history" data-view="history" hidden>
+          <div class="sec-head">
+            <div>
+              <h2>ประวัติย้อนหลังและช่วงเวลาที่มีปัญหา</h2>
+              <p>ข้อมูลทั้งหมดตรวจและบันทึกโดยเซิร์ฟเวอร์ลงฐานข้อมูลกลาง ผู้ชมทุกเครื่องเห็นข้อมูลชุดเดียวกัน</p>
+            </div>
+            <div class="hist-actions">
+              <span class="storage-pill" id="storagePill"><i></i><span id="storageTxt">กำลังตรวจสอบฐานข้อมูล</span></span>
+              <div class="period-tabs" id="periodTabs" role="tablist" aria-label="เลือกมุมมองย้อนหลัง">
+                <i class="period-pill" id="periodPill" aria-hidden="true"></i>
+                <button data-p="time" type="button" class="on" role="tab">เวลา</button>
+                <button data-p="week" type="button" role="tab">สัปดาห์</button>
+                <button data-p="month" type="button" role="tab">เดือน</button>
+                <button data-p="year" type="button" role="tab">ปี</button>
+              </div>
+              <div class="tabs" id="rangeTabs" role="tablist">
+                <button data-r="30" type="button">30 นาที</button>
+                <button data-r="360" type="button" class="on">6 ชม.</button>
+                <button data-r="1440" type="button">24 ชม.</button>
+                <button data-r="0" type="button">ทั้งหมด</button>
+              </div>
+            </div>
+          </div>
+          <div class="storage-tip" id="storageTip" hidden></div>
+
+          <div class="kpis" id="kpis"></div>
+
+          <article class="panel uptime-panel spotlight-card">
+            <header class="panel-head">
+              <h3><span data-ico="shield"></span>เวลาทำงาน (Uptime) ย้อนหลัง <em id="uptimeNote">สะสมถาวรรายวัน · เก็บย้อนหลังได้เกิน 1 ปี · ปิงอัตโนมัติโดยเซิร์ฟเวอร์</em></h3>
+            </header>
+            <div class="up-head"><span>บริการ</span><span class="up-h-bars" id="upBarsLabel">30 วันล่าสุด</span><span>24 ชม.</span><span>7 วัน</span><span>30 วัน</span><span>1 ปี</span></div>
+            <div class="up-list" id="uptimeList"></div>
+          </article>
+
+          <div class="hist-grid">
+            <article class="panel spotlight-card">
+              <header class="panel-head">
+                <h3><span data-ico="grid"></span>ไทม์ไลน์สถานะรายบริการ <em>เขียว = ปกติ · เหลือง = ช้า · แดง = ล่ม · ชี้หรือกดที่จุดสีเพื่อดูละเอียด</em></h3>
+              </header>
+              <div class="heat" id="heat"></div>
+              <div class="heat-axis"><span id="heatFrom">—</span><span id="heatTo">ตอนนี้</span></div>
+            </article>
+            <article class="panel spotlight-card">
+              <header class="panel-head">
+                <h3><span data-ico="zap"></span>กราฟเวลาตอบสนองเฉลี่ย</h3>
+              </header>
+              <div class="chart tall" id="latChart"></div>
+            </article>
+          </div>
+
+          <article class="panel outage-panel spotlight-card">
+            <header class="panel-head outage-head">
+              <div>
+                <h3><span data-ico="alert"></span>ช่วงเวลาที่เคยมีปัญหา (Outage Timeline)</h3>
+                <p class="panel-sub" id="outageSummary">สรุปเหตุการณ์ขัดข้องและระยะเวลาที่ได้รับผลกระทบ</p>
+              </div>
+              <div class="outage-controls">
+                <div class="tabs" id="incFilter">
+                  <button type="button" data-if="all" class="on">ทั้งหมด</button>
+                  <button type="button" data-if="open">กำลังมีปัญหา</button>
+                  <button type="button" data-if="resolved">แก้ไขแล้ว</button>
+                </div>
+                <select id="incSvcSelect" class="compact-select" aria-label="กรองตามบริการ">
+                  <option value="all">ทุกบริการ</option>
+                </select>
+              </div>
+            </header>
+            <div class="outage-timeline" id="outageTimeline"></div>
+          </article>
+        </section>
+
+        <!-- ==================== 4. แจ้งปัญหา (ส่งเข้า Discord Webhook) ==================== -->
+        <section class="view" id="view-report" data-view="report" hidden>
+          <div class="sec-head">
+            <div>
+              <h2>แจ้งปัญหาการใช้งาน ThanawatBot</h2>
+              <p>ข้อมูลจะถูกบันทึกลงเซิร์ฟเวอร์และส่งแจ้งเตือนเข้าช่อง Discord ทันที</p>
+            </div>
+            <span class="discord-badge"><span data-ico="send"></span>เชื่อมต่อ Discord Webhook แล้ว</span>
+          </div>
+
+          <div class="report-grid">
+            <form class="panel form spotlight-card" id="reportForm" autocomplete="off">
+              <h3><span data-ico="send"></span>ส่งรายงานปัญหา</h3>
+              <label class="field">
+                <span>บริการที่มีปัญหา</span>
+                <select id="rpSvc"></select>
+              </label>
+              <div class="field">
+                <span>ลักษณะปัญหา</span>
+                <div class="chips" id="rpType">
+                  <button type="button" data-t="เข้าใช้ไม่ได้" class="on">เข้าใช้ไม่ได้</button>
+                  <button type="button" data-t="ช้า / กระตุก">ช้า / กระตุก</button>
+                  <button type="button" data-t="ข้อมูลไม่ถูกต้อง">ข้อมูลไม่ถูกต้อง</button>
+                  <button type="button" data-t="อื่น ๆ">อื่น ๆ</button>
+                </div>
+              </div>
+              <label class="field">
+                <span>รายละเอียดปัญหา</span>
+                <textarea id="rpText" rows="4" maxlength="600" placeholder="อธิบายอาการที่พบ เช่น บอทไม่เข้าห้องเสียง เพลงกระตุก หรือหน้าเว็บเปิดไม่ได้"></textarea>
+              </label>
+              <label class="field">
+                <span>ชื่อผู้แจ้ง (ไม่บังคับ)</span>
+                <input id="rpName" type="text" maxlength="40" placeholder="เช่น ชื่อเล่น หรือชื่อ Discord ของคุณ">
+              </label>
+              <div class="form-actions">
+                <button class="btn primary" id="rpSubmit" type="submit"><span data-ico="send"></span>ส่งแจ้งปัญหาเข้า Discord</button>
+              </div>
+            </form>
+
+            <div class="report-side">
+              <article class="panel spotlight-card">
+                <h3><span data-ico="alert"></span>ปัญหาที่ตรวจพบตอนนี้</h3>
+                <ul class="now-list" id="nowList"></ul>
+              </article>
+              <article class="panel spotlight-card">
+                <h3><span data-ico="list"></span>ประวัติการแจ้งปัญหา <em id="rpCount"></em></h3>
+                <ul class="reports" id="reports"></ul>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <div class="foot-in">
+          <span><i class="live-dot"></i>ThanawatBot Real-time Monitor · อัปเดตทุก 10 วินาที</span>
+          <span id="clock">—</span>
+          <a href="http://78.154.103.10:17605/" target="_blank" rel="noopener">เว็บหลัก ThanawatBot</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modal แสดงรายละเอียดภาพรวมบอท / บริการ / โหนด -->
+  <div class="modal-backdrop" id="detailModal" hidden aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-head">
+        <div class="modal-title-wrap">
+          <span class="modal-ico" id="modalIco"></span>
+          <div>
+            <h3 id="modalTitle">รายละเอียด</h3>
+            <small id="modalSub">—</small>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="modalClose" aria-label="ปิดหน้าต่าง">
+          <span data-ico="close"></span>
+        </button>
+      </header>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Quick Command / Search Modal (UI คอม Ctrl+K) -->
+  <div class="modal-backdrop" id="cmdModal" hidden aria-hidden="true">
+    <div class="modal cmd-modal" role="dialog" aria-modal="true" aria-label="ค้นหาด่วน">
+      <div class="cmd-search">
+        <span data-ico="search"></span>
+        <input type="text" id="cmdInput" placeholder="ค้นหาบริการ โหนด Lavalink หรือคำสั่งด่วน..." autocomplete="off">
+        <kbd>ESC</kbd>
+      </div>
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <div class="tick-tip" id="tickTip" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
