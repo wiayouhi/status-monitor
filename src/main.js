@@ -156,7 +156,7 @@ function setLat(el, ms) {
   el.classList.toggle('lat-warm', c === 'lat-warm');
   el.classList.toggle('lat-hot', c === 'lat-hot');
 }
-const latColor = (vals) => { const v = vals.filter(Boolean); const avg = v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0; return avg >= LAT_HOT_MS ? '#f0560f' : avg >= LAT_WARM_MS ? '#e8710a' : '#2f9e6e'; };
+const latColor = (vals) => { const v = vals.filter(Boolean); const avg = v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0; return avg >= LAT_HOT_MS ? '#ee7a0d' : avg >= LAT_WARM_MS ? '#f2a20a' : '#2f9e6e'; };
 
 /* เข้า-ออกตามการเลื่อนหน้าจอ: ทุกส่วนเลื่อนเข้าเมื่อเข้ามาในจอ และถอยออกเมื่อพ้นจอ (วนซ้ำ) */
 function initReveal() {
@@ -273,6 +273,7 @@ function switchTab(tab, pushHash = true) {
     });
     applyStagger(nextEl);
     if (!reduce) nextEl.classList.add('view-enter');
+    if (tab === 'services') requestAnimationFrame(() => syncSeg($('#barRange')));
     if (tab === 'history') {
       delete $('#latChart').dataset.drawn;
       delete $('#latChart')._sig;
@@ -722,6 +723,13 @@ function buildServiceGroups() {
 }
 
 let barRange = '6h';
+let barSwapT = 0;
+function syncSeg(c) {
+  const on = c?.querySelector('button.on'), pill = c?.querySelector('.seg-pill');
+  if (!on || !pill || !on.offsetWidth) return;
+  pill.style.width = `${on.offsetWidth}px`;
+  pill.style.transform = `translateX(${on.offsetLeft}px)`;
+}
 const BAR_WIN = { '1h': 3600e3, '6h': 6 * 3600e3, '24h': 24 * 3600e3 };
 const BAR_CAP = { '1h': '1 ชม.ที่แล้ว', '6h': '6 ชม.ที่แล้ว', '24h': '24 ชม.ที่แล้ว', '7d': '7 วันที่แล้ว', '30d': '30 วันที่แล้ว' };
 
@@ -733,13 +741,20 @@ function urCardBars(svc, ur) {
     const n = barRange === '7d' ? 7 : 30, L = urBars.dayStarts.length;
     return urBars.dayStarts.slice(L - n).map((from, i) => {
       const p = ur.days[L - n + i];
-      if (!Number.isFinite(p) || (p === 0 && !ur.rt.length)) return null;
+      if (!Number.isFinite(p) || from + DAY_MS <= (ur.created || 0)) return null; // วันที่ยังไม่มีมอนิเตอร์ = ไม่มีข้อมูล (สีเทา)
       const st = p >= 99 ? 'up' : p >= 90 ? 'warn' : 'down';
       return { ...base, state: st, stateLabel: AGG_LABEL[st], startT: from, endT: from + DAY_MS - 1, avgMs: 0, maxMs: 0, minMs: 0, counts: { up: 0, warn: 0, down: 0 }, samples: [], agg: true, label: TH_DAY_LONG.format(from), pct: p, days: [] };
     });
   }
   const N = { '1h': 12, '6h': 36, '24h': 48 }[barRange], win = BAR_WIN[barRange], from = now - win, w = win / N;
-  const downs = ur.logs.filter((l) => l.type === 1).map((l) => [l.t, l.dur ? l.t + l.dur : now]);
+  // จับคู่ล่ม->กลับมาปกติ: ช่วงล่มสิ้นสุดตามระยะเวลา หรือเมื่อมีบันทึก "ปกติ" ถัดมา · ถือว่ายังล่มอยู่เฉพาะเมื่อสถานะปัจจุบันเป็นล่มจริง
+  const logs = [...ur.logs].sort((a, b) => a.t - b.t);
+  const downs = [];
+  logs.forEach((l, i) => {
+    if (l.type !== 1) return;
+    const nextUp = logs.slice(i + 1).find((x) => x.type === 2);
+    downs.push([l.t, l.dur ? l.t + l.dur : nextUp ? nextUp.t : ur.status === 2 ? l.t : now]);
+  });
   return Array.from({ length: N }, (_, i) => {
     const a = from + i * w, e = a + w;
     const rts = ur.rt.filter((r) => r[0] >= a && r[0] < e);
@@ -805,8 +820,7 @@ function updateServiceCard(svc, recs = validRecs()) {
       ? `<i class="bar ${sl.state} ${sl.lat || ''}" style="--bi:${k}" data-tick="b:${esc(svc.id)}:${k}" tabindex="0" aria-label="${esc(svc.name)} ${esc(timeOnly(sl.startT))} ${esc(sl.stateLabel || LABEL[sl.state])}"></i>`
       : `<i class="bar nil" style="--bi:${k}"></i>`)).join('');
   }
-  const cap = $('.bars-cap span', card);
-  if (cap && cap.textContent !== BAR_CAP[barRange]) cap.textContent = BAR_CAP[barRange];
+  rollText($('.bars-cap span', card), BAR_CAP[barRange]);
 }
 
 function updateCategoryCounts() {
@@ -1210,8 +1224,9 @@ function renderUptime() {
     const bars = bk.map((b, bi) => {
       const a = aggDays(b.days, svc.id);
       const urI = period !== 'year' && urBars ? urBars.dayStarts.indexOf(b.from) : -1;
-      const urP = urI >= 0 ? urBars.svc[svc.id]?.days[urI] : undefined;
-      const p = Number.isFinite(urP) && urP > 0 ? urP : pctOf(a.u, a.w, a.d);
+      const urS = urBars?.svc[svc.id];
+      const urP = urI >= 0 && urS && b.to > (urS.created || 0) ? urS.days[urI] : undefined;
+      const p = Number.isFinite(urP) ? urP : pctOf(a.u, a.w, a.d);
       const tip = p == null ? `${b.long} · ไม่มีข้อมูล` : `${b.long} · ${fmtPct(p)}${a.d ? ` · ล่ม ${a.d} รอบ` : ''}`;
       return `<i class="${pctTone(p)}" style="--ci:${bi}" title="${esc(tip)}"></i>`;
     }).join('');
@@ -1222,10 +1237,10 @@ function renderUptime() {
     return `<div class="up-row" style="--ri:${si}">
       <span class="up-name">${esc(svc.name)}</span>
       <div class="up-bars" style="--n:${bk.length}">${bars}</div>
-      <b class="up-pct ${pctTone(p24)}">${fmtPct(p24)}</b>
-      <b class="up-pct ${pctTone(p7)}">${fmtPct(p7)}</b>
-      <b class="up-pct ${pctTone(p30)}">${fmtPct(p30)}</b>
-      <b class="up-pct ${pctTone(p365)}">${fmtPct(p365)}</b>
+      <b class="up-pct ${pctTone(p24)}" data-l="24 ชม.">${fmtPct(p24)}</b>
+      <b class="up-pct ${pctTone(p7)}" data-l="7 วัน">${fmtPct(p7)}</b>
+      <b class="up-pct ${pctTone(p30)}" data-l="30 วัน">${fmtPct(p30)}</b>
+      <b class="up-pct ${pctTone(p365)}" data-l="1 ปี">${fmtPct(p365)}</b>
     </div>`;
   }).join('');
 
@@ -1414,8 +1429,9 @@ function renderHistory() {
       }
       return aggAvgMs(tot);
     });
-    if (vals.some((v) => v > 0)) {
-      lineChart($('#latChart'), vals, { labels: buckets.map((b) => b.long), fmt: (v) => `${nf(v)} ms`, color: latColor(vals) });
+    const keep = vals.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0); // ตัดช่วงที่ยังไม่มีข้อมูลออก ไม่ลากเส้นจากศูนย์
+    if (keep.length) {
+      lineChart($('#latChart'), keep.map((i) => vals[i]), { labels: keep.map((i) => buckets[i].long), fmt: (v) => `${nf(v)} ms`, color: latColor(vals) });
     } else {
       lineChart($('#latChart'), [], {});
     }
@@ -2108,11 +2124,24 @@ async function init() {
     renderNodes();
   });
   $('#barRange').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
+    const b = e.target.closest('button'); if (!b || b.dataset.br === barRange) return;
     barRange = b.dataset.br;
     $$('#barRange button').forEach((x) => x.classList.toggle('on', x === b));
-    renderServices();
+    syncSeg($('#barRange'));
+    const host = $('#serviceGroups');
+    clearTimeout(barSwapT);
+    if (reduce) return renderServices();
+    host.classList.remove('bars-in');
+    host.classList.add('bars-out'); // แท่งเก่าหุบลงก่อน แล้วแท่งช่วงใหม่ผุดขึ้นต่อกันทันที
+    barSwapT = setTimeout(() => {
+      renderServices();
+      host.classList.remove('bars-out');
+      void host.offsetWidth;
+      host.classList.add('bars-in');
+      setTimeout(() => host.classList.remove('bars-in'), 1000);
+    }, 240);
   });
+  addEventListener('resize', () => syncSeg($('#barRange')), { passive: true });
   $('#catFilter').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     catFilter = b.dataset.c;

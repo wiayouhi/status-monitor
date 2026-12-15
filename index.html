@@ -51,7 +51,7 @@
 @keyframes ldBarIn{from{opacity:0;translate:0 30px}}@keyframes ldBar{50%{scale:1 .6}}
 body:not(.ld-done) .brand .logo{opacity:0}
 .app-frame{transition:opacity 1s ease,scale 1.2s cubic-bezier(.22,1,.36,1)}body:not(.is-ready) .app-frame{opacity:0;scale:.985}
-@media(max-width:700px){#ldSteps,#ldBrand span{display:none}}
+@media(max-width:700px){#ldSteps,#ldBrand span{display:none}#ldWaveBox{height:18vh}#ldChip{padding:5px 11px;font-size:12px}#ldLogo{width:48px;height:48px}#ldLogo svg{width:29px;height:29px}#ldBrand{margin-left:60px}#ldBars{height:44px}}
 @media(prefers-reduced-motion:reduce){#ldWaveBox{animation:none;clip-path:none}#ldWave,#ldBars i,#ldChip i{animation:none}}
 </style>
 </head>
@@ -326,7 +326,7 @@ body:not(.ld-done) .brand .logo{opacity:0}
               <p>ตรวจทุกจุดของ ThanawatBot เรียลไทม์ทุก 10 วินาที · คลิกที่การ์ดเพื่อดูข้อมูลเชิงลึก</p>
             </div>
             <div class="filter-bar">
-              <div class="tabs" id="barRange" role="tablist" aria-label="ช่วงเวลาของแท่งสถานะ"><button type="button" data-br="1h">1 ชม.</button><button type="button" data-br="6h" class="on">6 ชม.</button><button type="button" data-br="24h">24 ชม.</button><button type="button" data-br="7d">7 วัน</button><button type="button" data-br="30d">30 วัน</button></div>
+              <div class="tabs seg" id="barRange" role="tablist" aria-label="ช่วงเวลาของแท่งสถานะ"><i class="seg-pill" aria-hidden="true"></i><button type="button" data-br="1h">1 ชม.</button><button type="button" data-br="6h" class="on">6 ชม.</button><button type="button" data-br="24h">24 ชม.</button><button type="button" data-br="7d">7 วัน</button><button type="button" data-br="30d">30 วัน</button></div>
               <div class="tabs" id="catFilter" role="tablist" aria-label="กรองตามหมวดหมู่">
                 <button class="on" data-c="all" type="button">ทุกหมวด</button>
                 <button data-c="music" type="button">บอทเพลง &amp; เสียง</button>
@@ -340,6 +340,8 @@ body:not(.ld-done) .brand .logo{opacity:0}
               </div>
             </div>
           </div>
+
+          <div class="bar-legend"><span><i class="g"></i>ปกติ</span><span><i class="w"></i>ตอบช้า (ความหน่วงสูง แต่ยังใช้งานได้)</span><span><i class="r"></i>ล่มจริง</span><span><i class="n"></i>ไม่มีข้อมูล</span></div>
 
           <div id="serviceGroups" class="svc-groups"></div>
         </section>
