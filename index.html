@@ -6,28 +6,53 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex,nofollow">
   <title>ThanawatBot · สถานะบอทเพลงเรียลไทม์</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f6bff'/%3E%3Cpath d='M9 21V11l11-2.5v10' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='7.5' cy='21' r='2.5' fill='white'/%3E%3Ccircle cx='18.5' cy='18.5' r='2.5' fill='white'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2317191c'/%3E%3Cpath d='M4 17h5l3-8 5 15 3-9 2 2h6' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-#ld{position:fixed;inset:0;z-index:200;display:flex;font-family:'IBM Plex Sans Thai',system-ui,sans-serif}
-#ld .col{flex:1;position:relative;background:#f7f6f2;overflow:hidden;transition:transform .9s cubic-bezier(.76,0,.24,1);transition-delay:calc(var(--i)*22ms)}
-#ld .col b{position:absolute;left:16%;right:16%;bottom:0;height:var(--h);background:#cde8da;border-radius:3px 3px 0 0;transform-origin:bottom;animation:ldWave 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.13s)}
-#ld .col b.y{background:#f0e1b8}#ld .col b.r{background:#f1c8cb}
-@keyframes ldWave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
-#ld.out .col{transform:translateY(-101%)}
-#ldUi{position:fixed;inset:0;z-index:201;pointer-events:none;color:#17191c;font-family:'IBM Plex Sans Thai',system-ui,sans-serif}
-#ldLogo{position:absolute;left:clamp(24px,5vw,64px);top:clamp(24px,5vw,56px);width:44px;height:44px;border-radius:11px;background:#17191c;color:#fff;display:grid;place-items:center;transform-origin:0 0;transition:transform .85s cubic-bezier(.76,0,.24,1)}
-#ldLogo svg{width:26px;height:26px}
-#ldPct{position:absolute;left:clamp(24px,5vw,64px);bottom:clamp(30px,5vw,60px);font-weight:600;font-size:clamp(84px,17vw,220px);line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums;transition:opacity .3s,transform .5s}
-#ldPct small{font-size:.28em;letter-spacing:0;margin-left:.1em;color:#8a8d93}
-#ldSub{position:absolute;right:clamp(24px,5vw,64px);bottom:clamp(30px,5vw,60px);font-size:14px;color:#6b6f76;text-align:right;transition:opacity .3s}
-#ldSub b{display:block;color:#17191c;font-size:16px;font-weight:600}
-#ldLine{position:absolute;left:0;right:0;bottom:0;height:4px;background:#17191c;transform-origin:left;transform:scaleX(0)}
-#ldUi.fade #ldPct,#ldUi.fade #ldSub{opacity:0;transform:translateY(16px)}#ldUi.fade #ldLine{opacity:0;transition:opacity .3s}
+#ld{position:fixed;inset:0;z-index:200;background:#f7f6f2;clip-path:circle(160vmax at 50% 50%);transition:clip-path 1.15s cubic-bezier(.65,0,.35,1)}
+#ld::before{content:'';position:absolute;inset:0;background-image:linear-gradient(#0000000b 1px,transparent 1px),linear-gradient(90deg,#0000000b 1px,transparent 1px);background-size:64px 64px;animation:ldFade 1.2s ease-out both,ldGrid 8s linear infinite}
+@keyframes ldGrid{to{background-position:64px 64px}}@keyframes ldFade{from{opacity:0}}
+#ldUi{position:fixed;inset:0;z-index:201;pointer-events:none;color:#17191c;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;transition:opacity .5s ease}
+#ldUi.fade{opacity:0}
+.ldR{animation:ldRise .9s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--d,0s)}
+@keyframes ldRise{from{opacity:0;translate:0 24px}}
+#ldLogo{position:fixed;z-index:202;left:clamp(24px,5vw,64px);top:clamp(24px,4.5vw,52px);width:56px;height:56px;border-radius:15px;background:#17191c;color:#fff;display:grid;place-items:center;transform-origin:0 0;transition:transform 1.1s cubic-bezier(.65,0,.35,1);animation:ldRise .8s cubic-bezier(.22,1.3,.36,1) both}
+#ldLogo svg{width:34px;height:34px}
+#ldLogo i{position:absolute;right:-4px;top:-4px;width:12px;height:12px;border-radius:50%;background:#e8a317;border:2px solid #f7f6f2;transition:background .4s}
+#ld.ok~#ldLogo i{background:#2f9e6e}
+#ldHead{position:absolute;left:clamp(24px,5vw,64px);right:clamp(24px,5vw,64px);top:clamp(24px,4.5vw,52px);height:56px;display:flex;align-items:center;justify-content:space-between}
+#ldBrand{margin-left:72px;line-height:1.25}#ldBrand b{display:block;font-size:18px;font-weight:600}#ldBrand span{font-size:13px;color:#6b6f76}
+#ldChip{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b6f76;border:1px solid #e4e2db;background:#fff;border-radius:999px;padding:6px 14px}
+#ldChip i{width:8px;height:8px;border-radius:50%;background:#e8a317;animation:ldBlink 1s ease-in-out infinite}
+@keyframes ldBlink{50%{opacity:.3;scale:.7}}
+#ld.ok~#ldUi #ldChip i{background:#2f9e6e;animation:none}
+#ldWaveBox{position:absolute;left:0;right:0;top:50%;height:22vh;translate:0 -62%;overflow:hidden;clip-path:inset(0 100% 0 0);animation:ldDraw 1.5s .35s cubic-bezier(.65,0,.35,1) forwards;transition:scale .7s cubic-bezier(.65,0,.35,1)}
+@keyframes ldDraw{to{clip-path:inset(0 0 0 0)}}
+#ld.ok~#ldUi #ldWaveBox{scale:1 .04}
+#ldWave{width:200vw;height:100%;display:block;animation:ldScroll 3.6s linear infinite}
+@keyframes ldScroll{to{translate:-100vw 0}}
+#ldWave path{fill:none;stroke:#17191c;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:stroke .5s}
+#ld.ok~#ldUi #ldWave path{stroke:#2f9e6e}
+#ldPct{position:absolute;left:clamp(24px,5vw,64px);bottom:clamp(96px,14vh,140px);font-weight:600;font-size:clamp(76px,15vw,200px);line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+#ldPct small{font-size:.26em;letter-spacing:0;color:#8a8d93;margin-left:.08em}
+#ldTxt{position:absolute;left:clamp(24px,5vw,64px);bottom:clamp(70px,10vh,100px);font-size:14px;color:#6b6f76}
+#ldSteps{position:absolute;right:clamp(24px,5vw,64px);bottom:clamp(90px,13vh,130px);list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px}
+#ldSteps li{display:flex;align-items:center;gap:10px;color:#9a9da3;transition:color .4s}
+#ldSteps li i{width:18px;height:18px;border-radius:50%;border:2px solid #d5d3cb;display:grid;place-items:center;transition:all .4s}
+#ldSteps li.now{color:#17191c}#ldSteps li.now i{border-color:#e8a317;border-top-color:transparent;animation:ldSpin .8s linear infinite}
+#ldSteps li.done{color:#17191c}#ldSteps li.done i{border-color:#2f9e6e;background:#2f9e6e}
+#ldSteps li.done i::after{content:'';width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;rotate:45deg;translate:0 -1px}
+@keyframes ldSpin{to{rotate:360deg}}
+#ldBars{position:absolute;left:clamp(24px,5vw,64px);right:clamp(24px,5vw,64px);bottom:0;height:56px;display:flex;gap:4px;align-items:flex-end}
+#ldBars i{flex:1;height:100%;background:#e4e2db;border-radius:3px 3px 0 0;transform-origin:bottom;animation:ldBarIn .8s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(.4s + var(--i)*16ms);transition:background .4s}
+#ldBars i.on{background:#2f9e6e;animation:ldBarIn .8s cubic-bezier(.22,1,.36,1) both,ldBar 2.4s ease-in-out infinite;animation-delay:calc(.4s + var(--i)*16ms),calc(var(--i)*-.12s)}
+@keyframes ldBarIn{from{opacity:0;translate:0 30px}}@keyframes ldBar{50%{scale:1 .6}}
 body:not(.ld-done) .brand .logo{opacity:0}
-@media(prefers-reduced-motion:reduce){#ld .col b{animation:none;transform:scaleY(.6)}}
+.app-frame{transition:opacity 1s ease,scale 1.2s cubic-bezier(.22,1,.36,1)}body:not(.is-ready) .app-frame{opacity:0;scale:.985}
+@media(max-width:700px){#ldSteps,#ldBrand span{display:none}}
+@media(prefers-reduced-motion:reduce){#ldWaveBox{animation:none;clip-path:none}#ldWave,#ldBars i,#ldChip i{animation:none}}
 </style>
 </head>
 <body>
@@ -39,40 +64,53 @@ body:not(.ld-done) .brand .logo{opacity:0}
   <!-- แถบโหลดด้านบนสุด -->
   <div class="top-progress" id="topProgress" aria-hidden="true"><i></i></div> 
 
-  <!-- หน้าโหลดเต็มจอ: โค้ดทั้งหมดอยู่ในไฟล์นี้ เพื่อให้ขึ้นทันทีก่อนที่สคริปต์หลักจะโหลด -->
+  <!-- หน้าโหลดเต็มจอเกี่ยวกับสถานะ: โค้ดทั้งหมดอยู่ในไฟล์นี้ เพื่อให้ขึ้นทันทีก่อนสคริปต์หลักโหลด -->
   <div id="ld" aria-hidden="true"></div>
+  <div id="ldLogo"><svg viewBox="0 0 32 32"><path d="M4 17h5l3-8 5 15 3-9 2 2h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i></div>
   <div id="ldUi" role="status" aria-live="polite">
-    <div id="ldLogo"><svg viewBox="0 0 32 32"><path d="M9 21V11l11-2.5v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="21" r="2.3" fill="currentColor"/><circle cx="18.5" cy="18.5" r="2.3" fill="currentColor"/></svg></div>
-    <div id="ldPct"><span id="ldNum">0</span><small>%</small></div>
-    <div id="ldSub"><b>ThanawatBot</b><span id="ldTxt">กำลังเตรียมหน้าจอ...</span></div>
-    <i id="ldLine"></i>
+    <div id="ldHead">
+      <div id="ldBrand" class="ldR" style="--d:.15s"><b>ThanawatBot</b><span>System Status · ตรวจสอบสถานะระบบ</span></div>
+      <div id="ldChip" class="ldR" style="--d:.3s"><i></i><span id="ldChipTxt">กำลังตรวจสอบสถานะ</span></div>
+    </div>
+    <div id="ldWaveBox"><svg id="ldWave" viewBox="0 0 3120 200" preserveAspectRatio="none"><path d="M0 100 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74 h80 l10-14 l10 14 h40 l8 12 l14-86 l14 112 l10-38 h74"/></svg></div>
+    <div id="ldPct" class="ldR" style="--d:.5s"><span id="ldNum">0</span><small>%</small></div>
+    <div id="ldTxt" class="ldR" style="--d:.65s">กำลังเตรียมหน้าจอ...</div>
+    <ul id="ldSteps"><li data-s="connect" class="ldR" style="--d:0.6s"><i></i>เชื่อมต่อเซิร์ฟเวอร์</li><li data-s="status" class="ldR" style="--d:0.7s"><i></i>ดึงสถานะจาก UptimeRobot</li><li data-s="history" class="ldR" style="--d:0.8s"><i></i>ประมวลผลประวัติ</li><li data-s="render" class="ldR" style="--d:0.9s"><i></i>จัดเตรียมหน้าจอ</li></ul>
+    <div id="ldBars"></div>
   </div>
   <script>
   (function(){
-    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,ld=document.getElementById('ld'),ui=document.getElementById('ldUi'),
-        num=document.getElementById('ldNum'),txt=document.getElementById('ldTxt'),line=document.getElementById('ldLine'),logo=document.getElementById('ldLogo');
-    var n=Math.max(10,Math.min(40,Math.ceil(innerWidth/64))),h='';
-    for(var i=0;i<n;i++){var c=(i*7+3)%11,k=c===0?'r':c<3?'y':'';h+='<div class="col" style="--i:'+i+'"><b class="'+k+'" style="--h:'+(38+((i*37)%50))+'%"></b></div>';}
-    ld.innerHTML=h;
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,g=function(i){return document.getElementById(i);},
+        ld=g('ld'),ui=g('ldUi'),logo=g('ldLogo'),num=g('ldNum'),txt=g('ldTxt'),bars=g('ldBars'),chip=g('ldChipTxt'),
+        steps=[].slice.call(document.querySelectorAll('#ldSteps li')),ORDER=['connect','status','history','render'];
+    var nb=Math.max(24,Math.min(80,Math.round(innerWidth/20))),h='';
+    for(var i=0;i<nb;i++)h+='<i style="--i:'+i+'"></i>';
+    bars.innerHTML=h;var bs=bars.children,lit=0;
     var tgt=6,shown=0,ceil=12,raf=0,done=false,t0=performance.now();
-    function paint(){if(done)return;var t=Math.min(ceil,Math.max(tgt,shown+.12));shown+=(t-shown)*.1;num.textContent=Math.round(shown);line.style.transform='scaleX('+shown/100+')';raf=requestAnimationFrame(paint);}
+    function setStep(k,all){var x=all?4:ORDER.indexOf(k);steps.forEach(function(li,j){li.classList.toggle('done',j<x);li.classList.toggle('now',j===x);});}
+    setStep('connect');
+    function paint(){if(done)return;var t=Math.min(ceil,Math.max(tgt,shown+.12));shown+=(t-shown)*.1;num.textContent=Math.round(shown);
+      var n=Math.floor(shown/100*nb);while(lit<n&&lit<nb)bs[lit++].classList.add('on');raf=requestAnimationFrame(paint);}
     raf=requestAnimationFrame(paint);
-    function end(){ld.remove();ui.remove();document.body.classList.add('ld-done');}
+    function end(){ld.remove();ui.remove();logo.remove();document.body.classList.add('ld-done');}
     window.__ld={
-      set:function(p,t){tgt=Math.max(tgt,p);ceil=Math.min(94,p+14);if(t)txt.textContent=t;},
+      set:function(p,t,k){tgt=Math.max(tgt,p);ceil=Math.min(94,p+14);if(t)txt.textContent=t;if(k)setStep(k);},
       finish:function(ok,start,release,fin){
-        done=true;cancelAnimationFrame(raf);num.textContent='100';line.style.transform='scaleX(1)';
-        txt.textContent=ok?'พร้อมใช้งานแล้ว':'เชื่อมต่อไม่สำเร็จ กำลังลองใหม่เบื้องหลัง';
+        done=true;cancelAnimationFrame(raf);num.textContent='100';while(lit<nb)bs[lit++].classList.add('on');setStep(null,true);
+        txt.textContent=ok?'พร้อมใช้งานแล้ว':'เชื่อมต่อไม่สำเร็จ กำลังลองใหม่เบื้องหลัง';chip.textContent=ok?'ทุกระบบพร้อม':'กำลังลองใหม่';
         if(reduce){start();release();fin();end();return;}
+        ld.classList.add('ok');
         setTimeout(function(){
-          ui.classList.add('fade');start();
+          start();
           var tg=[].slice.call(document.querySelectorAll('.brand .logo')).filter(function(e){return e.offsetParent;})[0];
-          if(tg){var a=logo.getBoundingClientRect(),b=tg.getBoundingClientRect();logo.style.transform='translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px) scale('+(b.width/a.width)+')';}
-          ld.classList.add('out');
-          setTimeout(release,700);
-          setTimeout(function(){document.body.classList.add('ld-done');logo.style.opacity='0';},880);
-          setTimeout(function(){fin();end();},1500+n*22);
-        },Math.max(500,900-(performance.now()-t0)));
+          var a=logo.getBoundingClientRect(),b=tg?tg.getBoundingClientRect():null,cx=b?b.left+b.width/2:innerWidth/2,cy=b?b.top+b.height/2:innerHeight/2;
+          ui.classList.add('fade');
+          ld.style.clipPath='circle(0vmax at '+cx+'px '+cy+'px)';
+          if(b)logo.style.transform='translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px) scale('+(b.width/a.width)+')';
+          setTimeout(release,450);
+          setTimeout(function(){document.body.classList.add('ld-done');logo.style.opacity='0';},1150);
+          setTimeout(function(){fin();end();},1300);
+        },Math.max(0,900-(performance.now()-t0))+750);
       }
     };
   })();
@@ -84,7 +122,7 @@ body:not(.ld-done) .brand .logo{opacity:0}
       <div class="side-top">
         <a class="brand" href="#overview" data-tab="overview" aria-label="ThanawatBot Status">
           <span class="logo">
-            <svg viewBox="0 0 32 32"><path d="M9 21V11l11-2.5v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="21" r="2.3" fill="currentColor"/><circle cx="18.5" cy="18.5" r="2.3" fill="currentColor"/></svg>
+            <svg viewBox="0 0 32 32"><path d="M4 17h5l3-8 5 15 3-9 2 2h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
           <span class="brand-text">
             <b>ThanawatBot</b>
@@ -144,7 +182,7 @@ body:not(.ld-done) .brand .logo{opacity:0}
       <header class="topbar" id="top">
         <a class="brand mobile-brand" href="#overview" data-tab="overview" aria-label="ThanawatBot Status">
           <span class="logo">
-            <svg viewBox="0 0 32 32"><path d="M9 21V11l11-2.5v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="21" r="2.3" fill="currentColor"/><circle cx="18.5" cy="18.5" r="2.3" fill="currentColor"/></svg>
+            <svg viewBox="0 0 32 32"><path d="M4 17h5l3-8 5 15 3-9 2 2h6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
           <span class="brand-text">
             <b>ThanawatBot</b>

@@ -1,6 +1,6 @@
 import './style.css';
-import { BOT_NAME, BOT_URL, CATEGORIES, REFRESH_MS, SERVICES } from './config.js';
-import { fetchServerState, openStream, removeReport, submitReport } from './api.js';
+import { BOT_NAME, BOT_URL, CATEGORIES, LAT_HOT_MS, LAT_WARM_MS, REFRESH_MS, SERVICES } from './config.js';
+import { fetchServerState, fetchUr, openStream, removeReport, submitReport } from './api.js';
 import { describe } from './describe.js';
 import { normalizeLive } from './live.js';
 import { icon, hydrateIcons } from './icons.js';
@@ -62,7 +62,7 @@ const TAB_META = {
 };
 
 /* ---------- หน้าจอโหลดเต็มจอ: โค้ดหน้าโหลดอยู่ใน index.html (window.__ld) ที่นี่แค่ส่งความคืบหน้าและสั่งเปิดม่าน ---------- */
-const setBootStep = (pct, text) => { if (!booted && !bootingOut) window.__ld?.set(pct, text); };
+const setBootStep = (pct, text, step) => { if (!booted && !bootingOut) window.__ld?.set(pct, text, step); };
 
 function finishBoot() {
   if (booted || bootingOut) return;
@@ -137,14 +137,38 @@ function flashCells() {
 }
 
 /* ---------- ยูทิลิตี้แบบไม่กระพริบ ---------- */
-function setTextBump(el, txt) {
+/** ตัวเลข/ข้อความแบบ odometer: เฉพาะตัวอักษรที่เปลี่ยนจะม้วนเข้า (เหมือนตอนวัน/ปีเปลี่ยน) */
+function rollText(el, str) {
+  if (!el || el._s === str) return;
+  const prev = el._s || '';
+  el._s = str;
+  if (reduce || !booted) { el.textContent = str; return; }
+  el.classList.add('roll-host');
+  el.innerHTML = [...str].map((ch, i) => `<i class="rc${ch === prev[i] ? '' : ' ch'}">${ch === ' ' ? '\u00a0' : esc(ch)}</i>`).join('');
+}
+const setTextBump = rollText;
+
+/** ความหน่วงสูง -> โทนร้อน (ส้ม/ส้มแดง) พร้อมอนิเมชั่นเข้า */
+const latCls = (ms) => (!ms ? '' : ms >= LAT_HOT_MS ? 'lat-hot' : ms >= LAT_WARM_MS ? 'lat-warm' : '');
+function setLat(el, ms) {
   if (!el) return;
-  if (el.textContent === txt) return;
-  el.textContent = txt;
-  if (reduce || !booted) return;
-  el.classList.remove('bump');
-  void el.offsetWidth;
-  el.classList.add('bump');
+  const c = latCls(ms);
+  el.classList.toggle('lat-warm', c === 'lat-warm');
+  el.classList.toggle('lat-hot', c === 'lat-hot');
+}
+const latColor = (vals) => { const v = vals.filter(Boolean); const avg = v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0; return avg >= LAT_HOT_MS ? '#f0560f' : avg >= LAT_WARM_MS ? '#e8710a' : '#2f9e6e'; };
+
+/* เข้า-ออกตามการเลื่อนหน้าจอ: ทุกส่วนเลื่อนเข้าเมื่อเข้ามาในจอ และถอยออกเมื่อพ้นจอ (วนซ้ำ) */
+function initReveal() {
+  if (reduce || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('in', e.isIntersecting)), { threshold: 0.06, rootMargin: '0px 0px -5% 0px' });
+  $$('.hero, .panel, .svc-group, .kpis, .sec-head, .radar-card').forEach((el) => { el.classList.add('rv'); io.observe(el); });
+}
+
+/* แท่งสถานะจาก UptimeRobot โดยตรง (ไม่ใช้ฐานข้อมูล) */
+let urBars = null;
+async function loadUr() {
+  try { urBars = await fetchUr(); renderServices(); if (activeTab === 'history') renderUptime(); } catch { /* ไม่มีคีย์/ต่อไม่ได้ -> ใช้ข้อมูลเดิม */ }
 }
 
 function setLoadingBar(on) {
@@ -224,8 +248,8 @@ function syncMenuIndicators(tab = activeTab) {
 function switchTab(tab, pushHash = true) {
   if (!$(`#view-${tab}`)) tab = 'overview';
   const meta = TAB_META[tab] || TAB_META.overview;
-  $('#pageCrumbTitle').textContent = meta.title;
-  $('#pageCrumbSub').textContent = meta.sub;
+  rollText($('#pageCrumbTitle'), meta.title);
+  rollText($('#pageCrumbSub'), meta.sub);
 
   $$('#sideNav a, #mainNav a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
   syncMenuIndicators(tab);
@@ -418,6 +442,7 @@ function renderHero(t) {
 
   setTextBump($('#stOnline'), rs.length ? `${up} / ${total}` : '—');
   countTo($('#stLatency'), avg, { suffix: ' ms' });
+  setLat($('#stLatency'), avg);
   countTo($('#stUptime'), recs.length ? (okRecs / recs.length) * 100 : 100, { dec: 1, suffix: '%' });
   setTextBump($('#stChecked'), t ? timeOnly(t) : '—');
 
@@ -444,6 +469,7 @@ function renderHero(t) {
   setTextBump($('#sidePlaying'), liveNorm ? `${nf(liveNorm.summary.playing)} ห้อง` : '—');
   setTextBump($('#sideNodes'), allNodes.length ? `${upNodes}/${allNodes.length}` : '—');
   setTextBump($('#sideUptime'), upPct);
+  setLat($('#sidePing'), liveNorm ? liveNorm.summary.ping : avg);
 
   const net = $('#netBanner');
   const allDead = rs.length >= total && rs.every((r) => r.state === 'down' && (!r.http || r.http >= 500));
@@ -500,6 +526,7 @@ function renderTileGroup(host, items) {
     } else if (vEl) {
       const suffix = item.key === 'ping' ? ' ms' : item.key === 'lag' ? '%' : '';
       countTo(vEl, item.num, { suffix });
+      if (item.key === 'ping') setLat(vEl, item.num);
     }
     const bar = $('.meter u', tile);
     if (bar && item.pct != null) {
@@ -699,7 +726,34 @@ const BAR_WIN = { '1h': 3600e3, '6h': 6 * 3600e3, '24h': 24 * 3600e3 };
 const BAR_CAP = { '1h': '1 ชม.ที่แล้ว', '6h': '6 ชม.ที่แล้ว', '24h': '24 ชม.ที่แล้ว', '7d': '7 วันที่แล้ว', '30d': '30 วันที่แล้ว' };
 
 /** แบ่งแท่งตามช่วงเวลาที่เลือก: ≤24 ชม. แบ่งตามเวลาจริง 36 ช่อง · 7/30 วัน 1 แท่ง = 1 วัน */
+function urCardBars(svc, ur) {
+  const now = Date.now();
+  const base = { svcId: svc.id, svcName: svc.name, catName: CAT_NAME[svc.group] || '', matchedInc: [] };
+  if (barRange === '7d' || barRange === '30d') {
+    const n = barRange === '7d' ? 7 : 30, L = urBars.dayStarts.length;
+    return urBars.dayStarts.slice(L - n).map((from, i) => {
+      const p = ur.days[L - n + i];
+      if (!Number.isFinite(p) || (p === 0 && !ur.rt.length)) return null;
+      const st = p >= 99 ? 'up' : p >= 90 ? 'warn' : 'down';
+      return { ...base, state: st, stateLabel: AGG_LABEL[st], startT: from, endT: from + DAY_MS - 1, avgMs: 0, maxMs: 0, minMs: 0, counts: { up: 0, warn: 0, down: 0 }, samples: [], agg: true, label: TH_DAY_LONG.format(from), pct: p, days: [] };
+    });
+  }
+  const N = { '1h': 12, '6h': 36, '24h': 48 }[barRange], win = BAR_WIN[barRange], from = now - win, w = win / N;
+  const downs = ur.logs.filter((l) => l.type === 1).map((l) => [l.t, l.dur ? l.t + l.dur : now]);
+  return Array.from({ length: N }, (_, i) => {
+    const a = from + i * w, e = a + w;
+    const rts = ur.rt.filter((r) => r[0] >= a && r[0] < e);
+    const down = downs.some(([s0, t0]) => s0 < e && t0 > a);
+    if (!rts.length && !down) return null;
+    const ms = rts.map((r) => r[1]).filter((v) => v > 0);
+    const avg = ms.length ? Math.round(ms.reduce((x, y) => x + y, 0) / ms.length) : 0;
+    return { ...base, state: down ? 'down' : 'up', lat: down ? '' : latCls(avg), startT: a, endT: e, avgMs: avg, maxMs: ms.length ? Math.max(...ms) : 0, minMs: ms.length ? Math.min(...ms) : 0, counts: { up: down ? 0 : rts.length, warn: 0, down: down ? 1 : 0 }, samples: rts.map((r) => ({ t: r[0], state: 'up', ms: r[1] })) };
+  });
+}
+
 function cardBars(svc, recs) {
+  const ur = urBars?.svc?.[svc.id];
+  if (ur) return urCardBars(svc, ur);
   if (barRange === '7d' || barRange === '30d') {
     return periodBuckets(barRange === '7d' ? 'week' : 'month').map((b) => {
       const a = aggDays(b.days, svc.id);
@@ -718,6 +772,7 @@ function updateServiceCard(svc, recs = validRecs()) {
   if (!card || !r) return;
 
   card.dataset.state = r.state;
+  card.dataset.lat = r.state === 'down' ? '' : latCls(r.ms);
   const pillT = $('.pill-t', card);
   if (pillT.textContent !== LABEL[r.state]) pillT.textContent = LABEL[r.state];
 
@@ -733,6 +788,7 @@ function updateServiceCard(svc, recs = validRecs()) {
   }
 
   $('.m-ms', card).textContent = `${nf(r.ms)} ms`;
+  setLat($('.m-ms', card), r.state === 'down' ? 0 : r.ms);
   $('.m-http', card).textContent = r.http ? `HTTP ${r.http}` : 'ไม่ตอบกลับ';
 
   const idx = IDX[svc.id];
@@ -740,13 +796,13 @@ function updateServiceCard(svc, recs = validRecs()) {
   $('.m-up', card).textContent = recs.length ? `ปกติ ${((ok / recs.length) * 100).toFixed(ok === recs.length ? 0 : 1)}%` : '—';
 
   const slices = cardBars(svc, recs);
-  const barsSig = barRange + '|' + slices.map((x) => (x ? `${x.startT}:${x.state}:${x.counts.down}` : '-')).join('|');
+  const barsSig = barRange + '|' + slices.map((x) => (x ? `${x.startT}:${x.state}:${x.lat || ''}:${x.counts.down}` : '-')).join('|');
   const barsEl = $('.bars', card);
   if (barsEl._sig !== barsSig) {
     barsEl._sig = barsSig;
     barsEl._slices = slices;
     barsEl.innerHTML = slices.map((sl, k) => (sl
-      ? `<i class="bar ${sl.state}" style="--bi:${k}" data-tick="b:${esc(svc.id)}:${k}" tabindex="0" aria-label="${esc(svc.name)} ${esc(timeOnly(sl.startT))} ${esc(sl.stateLabel || LABEL[sl.state])}"></i>`
+      ? `<i class="bar ${sl.state} ${sl.lat || ''}" style="--bi:${k}" data-tick="b:${esc(svc.id)}:${k}" tabindex="0" aria-label="${esc(svc.name)} ${esc(timeOnly(sl.startT))} ${esc(sl.stateLabel || LABEL[sl.state])}"></i>`
       : `<i class="bar nil" style="--bi:${k}"></i>`)).join('');
   }
   const cap = $('.bars-cap span', card);
@@ -1153,7 +1209,9 @@ function renderUptime() {
     const a365 = aggDays(d365, svc.id);
     const bars = bk.map((b, bi) => {
       const a = aggDays(b.days, svc.id);
-      const p = pctOf(a.u, a.w, a.d);
+      const urI = period !== 'year' && urBars ? urBars.dayStarts.indexOf(b.from) : -1;
+      const urP = urI >= 0 ? urBars.svc[svc.id]?.days[urI] : undefined;
+      const p = Number.isFinite(urP) && urP > 0 ? urP : pctOf(a.u, a.w, a.d);
       const tip = p == null ? `${b.long} · ไม่มีข้อมูล` : `${b.long} · ${fmtPct(p)}${a.d ? ` · ล่ม ${a.d} รอบ` : ''}`;
       return `<i class="${pctTone(p)}" style="--ci:${bi}" title="${esc(tip)}"></i>`;
     }).join('');
@@ -1308,8 +1366,8 @@ function renderHistory() {
       heat.innerHTML = html;
       heat._slices = slices;
     }
-    $('#heatFrom').textContent = buckets[0].long;
-    $('#heatTo').textContent = period === 'year' ? 'เดือนนี้' : 'วันนี้';
+    rollText($('#heatFrom'), buckets[0].long);
+    rollText($('#heatTo'), period === 'year' ? 'เดือนนี้' : 'วันนี้');
   } else {
     const cells = Math.max(24, Math.min(96, Math.floor((heat.clientWidth || 600) / 10)));
     const tStart = range ? now - range * 60000 : (recs[0]?.t ?? now);
@@ -1319,7 +1377,7 @@ function renderHistory() {
       heat._sig = heatSig;
       if (!recs.length) {
         heat.innerHTML = '<p class="empty">ยังไม่มีประวัติในช่วงเวลานี้ (ถ้าเคยมีข้อมูล ลองกด "ทั้งหมด" — อาจไม่มีตัวปิงทำงานในช่วงนี้)</p>';
-        $('#heatFrom').textContent = '—';
+        rollText($('#heatFrom'), '—');
       } else {
         // แกนเวลาจริง: ช่วงที่ไม่มีการปิงจะเป็นช่องสีเทา ไม่ถูกบีบรวมกับข้อมูลใหม่จนดูเหมือนข้อมูลถูกรีเซ็ต
         const bins = Array.from({ length: cells }, () => []);
@@ -1340,10 +1398,10 @@ function renderHistory() {
           .join('')}</div>
       </div>`).join('');
         heat._slices = slices;
-        $('#heatFrom').textContent = dateTime(tStart);
+        rollText($('#heatFrom'), dateTime(tStart));
       }
     }
-    $('#heatTo').textContent = 'ตอนนี้';
+    rollText($('#heatTo'), 'ตอนนี้');
   }
 
   // กราฟเวลาตอบสนองเฉลี่ย
@@ -1357,7 +1415,7 @@ function renderHistory() {
       return aggAvgMs(tot);
     });
     if (vals.some((v) => v > 0)) {
-      lineChart($('#latChart'), vals, { labels: buckets.map((b) => b.long), fmt: (v) => `${nf(v)} ms`, color: '#12b27a' });
+      lineChart($('#latChart'), vals, { labels: buckets.map((b) => b.long), fmt: (v) => `${nf(v)} ms`, color: latColor(vals) });
     } else {
       lineChart($('#latChart'), [], {});
     }
@@ -1367,7 +1425,7 @@ function renderHistory() {
       const arr = g.flatMap((r) => r.m.filter((v, i) => v && r.s[i] !== 'd'));
       return arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
     });
-    lineChart($('#latChart'), vals, { labels: groups.map((g) => timeOnly(g[0].t)), fmt: (v) => `${nf(v)} ms`, color: '#12b27a' });
+    lineChart($('#latChart'), vals, { labels: groups.map((g) => timeOnly(g[0].t)), fmt: (v) => `${nf(v)} ms`, color: latColor(vals) });
   }
 }
 
@@ -1878,7 +1936,7 @@ function paintRing() {
 function tickRing() {
   const now = Date.now();
   const left = Math.max(0, nextAt - now);
-  $('#clock').textContent = new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'medium' });
+  rollText($('#clock'), new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'medium' }));
   renderSyncStrip();
   if (busy && performance.now() - busySince > 30000) busy = false; // กันค้างถาวรถ้าคำขอหลุดกลางทาง
   // โหมดพุชสด (VPS): ถ้าสตรีมเงียบเกิน 2.5 รอบ ให้ดึงเองทันทีแทนที่จะค้าง
@@ -1899,6 +1957,9 @@ async function init() {
   buildServiceGroups();
   initReport();
   mountLoaders();
+  initReveal();
+  loadUr();
+  setInterval(loadUr, 60000);
   setBootStep(12, 'เตรียมหน้าจอ...', 'connect');
 
   const hashTab = location.hash.replace('#', '');

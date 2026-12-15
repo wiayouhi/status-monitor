@@ -75,3 +75,5 @@ export function openStream(handlers) {
   es.onerror = () => handlers.onStatus?.(false);
   return es;
 }
+
+export const fetchUr = () => getJson(`/api/ur?_=${Date.now()}`, 12000);

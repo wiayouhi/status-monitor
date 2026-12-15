@@ -33,3 +33,7 @@ export const SERVICES = [
   { id: 'updates',    name: 'อัปเดต',             desc: 'ประวัติการอัปเดตของบอท',            path: '/updates',       group: 'page',  icon: 'refresh' },
   { id: 'convert',    name: 'แปลงลิงก์',           desc: 'เครื่องมือแปลงลิงก์เพลง',           path: '/convert',       group: 'page',  icon: 'swap' }
 ];
+
+// ความหน่วง (ms): ตั้งแต่ WARM ขึ้นไปเปลี่ยนเป็นโทนส้ม · ตั้งแต่ HOT ขึ้นไปเป็นโทนส้มแดงเข้มและเต้นเร็ว
+export const LAT_WARM_MS = 50;
+export const LAT_HOT_MS = 150;
