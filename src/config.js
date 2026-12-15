@@ -3,7 +3,7 @@ export const BOT_NAME = 'ThanawatBot';
 export const BOT_DESC = 'บอทเพลง Discord & ระบบเสียง Lavalink';
 export const BOT_URL = 'http://78.154.103.10:17605';
 
-export const REFRESH_MS = 10000;          // เซิร์ฟเวอร์ตรวจซ้ำอัตโนมัติทุก 10 วินาที
+export const REFRESH_MS = 30000;          // ดึงสถานะจาก UptimeRobot ทุก 30 วินาที (UptimeRobot ฟรีตรวจทุก 5 นาที)
 export const SLOW_MS = 1500;              // ช้ากว่านี้ถือว่า "ตอบช้า"
 export const MAX_RECORDS = 5000;          // เก็บประวัติสูงสุดในฐานข้อมูล (~14+ ชม. ที่ 10 วิ)
 

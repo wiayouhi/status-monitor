@@ -10,59 +10,73 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+#ld{position:fixed;inset:0;z-index:200;display:flex;font-family:'IBM Plex Sans Thai',system-ui,sans-serif}
+#ld .col{flex:1;position:relative;background:#f7f6f2;overflow:hidden;transition:transform .9s cubic-bezier(.76,0,.24,1);transition-delay:calc(var(--i)*22ms)}
+#ld .col b{position:absolute;left:16%;right:16%;bottom:0;height:var(--h);background:#cde8da;border-radius:3px 3px 0 0;transform-origin:bottom;animation:ldWave 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.13s)}
+#ld .col b.y{background:#f0e1b8}#ld .col b.r{background:#f1c8cb}
+@keyframes ldWave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+#ld.out .col{transform:translateY(-101%)}
+#ldUi{position:fixed;inset:0;z-index:201;pointer-events:none;color:#17191c;font-family:'IBM Plex Sans Thai',system-ui,sans-serif}
+#ldLogo{position:absolute;left:clamp(24px,5vw,64px);top:clamp(24px,5vw,56px);width:44px;height:44px;border-radius:11px;background:#17191c;color:#fff;display:grid;place-items:center;transform-origin:0 0;transition:transform .85s cubic-bezier(.76,0,.24,1)}
+#ldLogo svg{width:26px;height:26px}
+#ldPct{position:absolute;left:clamp(24px,5vw,64px);bottom:clamp(30px,5vw,60px);font-weight:600;font-size:clamp(84px,17vw,220px);line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums;transition:opacity .3s,transform .5s}
+#ldPct small{font-size:.28em;letter-spacing:0;margin-left:.1em;color:#8a8d93}
+#ldSub{position:absolute;right:clamp(24px,5vw,64px);bottom:clamp(30px,5vw,60px);font-size:14px;color:#6b6f76;text-align:right;transition:opacity .3s}
+#ldSub b{display:block;color:#17191c;font-size:16px;font-weight:600}
+#ldLine{position:absolute;left:0;right:0;bottom:0;height:4px;background:#17191c;transform-origin:left;transform:scaleX(0)}
+#ldUi.fade #ldPct,#ldUi.fade #ldSub{opacity:0;transform:translateY(16px)}#ldUi.fade #ldLine{opacity:0;transition:opacity .3s}
+body:not(.ld-done) .brand .logo{opacity:0}
+@media(prefers-reduced-motion:reduce){#ld .col b{animation:none;transform:scaleY(.6)}}
+</style>
 </head>
 <body>
   <!-- ไล่สีสำหรับตัวโหลดประจำส่วน -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <defs><linearGradient id="plGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#5be0b0"/></linearGradient></defs>
-  </svg>
-
-  <!-- พื้นหลังเคลื่อนไหวเบา ๆ -->
-  <div class="ambient" aria-hidden="true">
-    <i class="amb a1"></i>
-    <i class="amb a2"></i>
-    <i class="amb-grid"></i>
-  </div>
+  </svg> 
 
   <!-- แถบโหลดด้านบนสุด -->
-  <div class="top-progress" id="topProgress" aria-hidden="true"><i></i></div>
+  <div class="top-progress" id="topProgress" aria-hidden="true"><i></i></div> 
 
-  <!-- ออร่ารอบจอตอนรีเฟรชข้อมูล: เขียว = ปกติ · เหลือง = ช้า · แดง = ล่ม -->
-  <div class="aura" id="aura" aria-hidden="true"><i class="aura-glow"></i><i class="aura-ring"></i><canvas class="aura-dust" id="auraDust"></canvas></div>
-
-  <!-- หน้าจอโหลดเต็มจอพร้อมอนิเมชั่นเข้า-ออกต่อเนื่อง -->
-  <div class="boot-loader" id="bootLoader" role="status" aria-live="polite">
-    <div class="boot-bg" aria-hidden="true">
-      <i class="boot-orb bo1"></i>
-      <i class="boot-orb bo2"></i>
-      <i class="boot-ring-bg br1"></i>
-      <i class="boot-ring-bg br2"></i>
-    </div>
-    <div class="boot-stage">
-      <div class="boot-logo">
-        <span class="boot-halo"></span>
-        <svg viewBox="0 0 32 32"><path d="M9 21V11l11-2.5v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="21" r="2.3" fill="currentColor"/><circle cx="18.5" cy="18.5" r="2.3" fill="currentColor"/></svg>
-      </div>
-      <div class="boot-brand">
-        <strong>ThanawatBot</strong>
-        <span>Music Bot · Real-time Status Monitor</span>
-      </div>
-      <div class="boot-status" id="bootStatus">
-        <i class="boot-dot"></i>
-        <span id="bootSub">กำลังเตรียมหน้าจอ...</span>
-      </div>
-      <div class="boot-meter">
-        <div class="boot-bar"><i id="bootFill"></i></div>
-        <b class="boot-pct" id="bootPct">0%</b>
-      </div>
-      <ol class="boot-steps" id="bootSteps">
-        <li data-step="connect" class="now"><i></i>เชื่อมต่อเซิร์ฟเวอร์</li>
-        <li data-step="status"><i></i>ดึงสถานะล่าสุด</li>
-        <li data-step="history"><i></i>ประมวลผลประวัติ</li>
-        <li data-step="render"><i></i>จัดเตรียมหน้าจอ</li>
-      </ol>
-    </div>
+  <!-- หน้าโหลดเต็มจอ: โค้ดทั้งหมดอยู่ในไฟล์นี้ เพื่อให้ขึ้นทันทีก่อนที่สคริปต์หลักจะโหลด -->
+  <div id="ld" aria-hidden="true"></div>
+  <div id="ldUi" role="status" aria-live="polite">
+    <div id="ldLogo"><svg viewBox="0 0 32 32"><path d="M9 21V11l11-2.5v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="21" r="2.3" fill="currentColor"/><circle cx="18.5" cy="18.5" r="2.3" fill="currentColor"/></svg></div>
+    <div id="ldPct"><span id="ldNum">0</span><small>%</small></div>
+    <div id="ldSub"><b>ThanawatBot</b><span id="ldTxt">กำลังเตรียมหน้าจอ...</span></div>
+    <i id="ldLine"></i>
   </div>
+  <script>
+  (function(){
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,ld=document.getElementById('ld'),ui=document.getElementById('ldUi'),
+        num=document.getElementById('ldNum'),txt=document.getElementById('ldTxt'),line=document.getElementById('ldLine'),logo=document.getElementById('ldLogo');
+    var n=Math.max(10,Math.min(40,Math.ceil(innerWidth/64))),h='';
+    for(var i=0;i<n;i++){var c=(i*7+3)%11,k=c===0?'r':c<3?'y':'';h+='<div class="col" style="--i:'+i+'"><b class="'+k+'" style="--h:'+(38+((i*37)%50))+'%"></b></div>';}
+    ld.innerHTML=h;
+    var tgt=6,shown=0,ceil=12,raf=0,done=false,t0=performance.now();
+    function paint(){if(done)return;var t=Math.min(ceil,Math.max(tgt,shown+.12));shown+=(t-shown)*.1;num.textContent=Math.round(shown);line.style.transform='scaleX('+shown/100+')';raf=requestAnimationFrame(paint);}
+    raf=requestAnimationFrame(paint);
+    function end(){ld.remove();ui.remove();document.body.classList.add('ld-done');}
+    window.__ld={
+      set:function(p,t){tgt=Math.max(tgt,p);ceil=Math.min(94,p+14);if(t)txt.textContent=t;},
+      finish:function(ok,start,release,fin){
+        done=true;cancelAnimationFrame(raf);num.textContent='100';line.style.transform='scaleX(1)';
+        txt.textContent=ok?'พร้อมใช้งานแล้ว':'เชื่อมต่อไม่สำเร็จ กำลังลองใหม่เบื้องหลัง';
+        if(reduce){start();release();fin();end();return;}
+        setTimeout(function(){
+          ui.classList.add('fade');start();
+          var tg=[].slice.call(document.querySelectorAll('.brand .logo')).filter(function(e){return e.offsetParent;})[0];
+          if(tg){var a=logo.getBoundingClientRect(),b=tg.getBoundingClientRect();logo.style.transform='translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px) scale('+(b.width/a.width)+')';}
+          ld.classList.add('out');
+          setTimeout(release,700);
+          setTimeout(function(){document.body.classList.add('ld-done');logo.style.opacity='0';},880);
+          setTimeout(function(){fin();end();},1500+n*22);
+        },Math.max(500,900-(performance.now()-t0)));
+      }
+    };
+  })();
+  </script>
 
   <div class="app-frame" id="appFrame">
     <!-- ==================== Desktop Sidebar (UI คอม) ==================== -->
@@ -162,10 +176,9 @@
             <span>ThanawatBot</span>
             <span data-ico="external"></span>
           </a>
-          <div class="refresh" id="refresh" role="status" aria-live="off" title="อัปเดตอัตโนมัติทุก 10 วินาที">
-            <svg class="ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15"/><circle class="ring-fg" id="ringFg" cx="18" cy="18" r="15"/></svg>
-            <span class="refresh-ico"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <span class="refresh-txt" id="refreshTxt">กำลังตรวจ</span>
+          <div class="refresh" id="refresh" role="status" aria-live="off" title="อัปเดตอัตโนมัติจาก UptimeRobot">
+            <span class="rf"><svg class="rf-ring" viewBox="0 0 36 36"><circle class="rf-bg" cx="18" cy="18" r="15"/><circle class="rf-fg" id="ringFg" cx="18" cy="18" r="15"/></svg><b class="rf-num" id="rfNum">30</b></span>
+            <span class="rf-lbl"><small>อัปเดตถัดไป</small><span id="refreshTxt">อีก 30 วินาที</span></span>
           </div>
         </div>
       </header>
@@ -275,6 +288,7 @@
               <p>ตรวจทุกจุดของ ThanawatBot เรียลไทม์ทุก 10 วินาที · คลิกที่การ์ดเพื่อดูข้อมูลเชิงลึก</p>
             </div>
             <div class="filter-bar">
+              <div class="tabs" id="barRange" role="tablist" aria-label="ช่วงเวลาของแท่งสถานะ"><button type="button" data-br="1h">1 ชม.</button><button type="button" data-br="6h" class="on">6 ชม.</button><button type="button" data-br="24h">24 ชม.</button><button type="button" data-br="7d">7 วัน</button><button type="button" data-br="30d">30 วัน</button></div>
               <div class="tabs" id="catFilter" role="tablist" aria-label="กรองตามหมวดหมู่">
                 <button class="on" data-c="all" type="button">ทุกหมวด</button>
                 <button data-c="music" type="button">บอทเพลง &amp; เสียง</button>

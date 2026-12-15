@@ -60,3 +60,9 @@ npm start          # รัน Production Server (เสิร์ฟ dist/ + ม
   - **วิธี A (GitHub Actions ที่ติดมากับ Repo แล้ว)**: ไปที่ GitHub Repo → **Settings → Secrets and variables → Actions → Variables** แล้วเพิ่ม `MONITOR_URL` = URL เว็บ Vercel ของคุณ (เช่น `https://your-app.vercel.app`) — GitHub จะปิงต่อเนื่องทุก ~10 วินาทีให้อัตโนมัติ (หรือใส่ `MONGODB_URI` ใน Secrets)
   - **วิธี B (ทุก 1 นาที)**: นำลิงก์ `https://your-app.vercel.app/api/cron` ไปใส่ในบริการฟรีอย่าง UptimeRobot หรือ cron-job.org ให้เรียกทุก 1 นาที (1 คำขอปิงให้ ~5 รอบ)
   - ใช้ทั้งสองวิธีพร้อมกันได้ ข้อมูลที่ซ้ำเวลากันจะไม่ถูกนับซ้ำ
+
+## ใช้ UptimeRobot เป็นแหล่งสถานะ
+
+1. UptimeRobot → **Integrations → Import** อัปโหลด `uptimerobot-import.csv` (15 มอนิเตอร์ ตรวจทุก 5 นาที)
+2. สร้าง **Read-only API key** (My Settings → API Settings) แล้วตั้ง Environment Variable `UPTIMEROBOT_API_KEY` บน Vercel / เซิร์ฟเวอร์
+3. ระบบจับคู่มอนิเตอร์กับบริการตาม URL แล้วดึงสถานะ/ความหน่วงทุก 30 วินาที (เก็บประวัติและ Uptime ลง MongoDB เหมือนเดิม) · ถ้าไม่ตั้งคีย์ ระบบจะกลับไปตรวจเองอัตโนมัติ

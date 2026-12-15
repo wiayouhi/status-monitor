@@ -3,7 +3,6 @@ import { BOT_NAME, BOT_URL, CATEGORIES, REFRESH_MS, SERVICES } from './config.js
 import { fetchServerState, openStream, removeReport, submitReport } from './api.js';
 import { describe } from './describe.js';
 import { normalizeLive } from './live.js';
-import { dustIn, dustOut, dustTone, initAuraDust } from './aura.js';
 import { icon, hydrateIcons } from './icons.js';
 import { ago, dateTime, duration, esc, nf, timeOnly } from './format.js';
 import {
@@ -35,7 +34,6 @@ let lastCheckAt = 0;
 let busy = false;
 let booted = false;
 let bootingOut = false;
-const bootStart = performance.now();
 let sseConnected = false;
 let serverMode = 'unknown';
 let storageInfo = null;
@@ -63,88 +61,22 @@ const TAB_META = {
   report:   { title: 'แจ้งปัญหาเข้า Discord', sub: 'รายงานอาการขัดข้องเพื่อส่งแจ้งเตือนไปยังทีมดูแลทันที' }
 };
 
-/* ---------- หน้าจอโหลดเต็มจอ: ความคืบหน้าอิงขั้นตอนจริง + อนิเมชั่นออกต่อเนื่อง ---------- */
-const BOOT_STEPS = ['connect', 'status', 'history', 'render'];
-let bootPct = 0;
-let bootShown = 0;
-let bootRaf = 0;
-let bootCeil = 8;
-
-function paintBoot() {
-  bootRaf = 0;
-  if (booted) return;
-  // ค่าที่แสดงไหลเข้าหาเป้าหมายอย่างนุ่มนวล และค่อย ๆ คืบไปข้างหน้าระหว่างรอเครือข่าย (ไม่ค้างนิ่ง)
-  const target = Math.min(bootCeil, Math.max(bootPct, bootShown + 0.12));
-  bootShown += (target - bootShown) * 0.14;
-  if (Math.abs(target - bootShown) < 0.05) bootShown = target;
-  const fill = $('#bootFill');
-  const num = $('#bootPct');
-  if (fill) fill.style.transform = `scaleX(${bootShown / 100})`;
-  if (num) num.textContent = `${Math.round(bootShown)}%`;
-  if (!booted) bootRaf = requestAnimationFrame(paintBoot);
-}
-
-function setBootStep(pct, text, step) {
-  if (booted || bootingOut) return;
-  bootPct = Math.max(bootPct, pct);
-  bootCeil = Math.min(94, pct + 14);
-  const sub = $('#bootSub');
-  if (sub && text) sub.textContent = text;
-  if (step) {
-    const idx = BOOT_STEPS.indexOf(step);
-    BOOT_STEPS.forEach((k, i) => {
-      const li = $(`#bootSteps [data-step="${k}"]`);
-      if (!li) return;
-      li.classList.toggle('done', i < idx);
-      li.classList.toggle('now', i === idx);
-    });
-  }
-  if (!bootRaf) bootRaf = requestAnimationFrame(paintBoot);
-}
+/* ---------- หน้าจอโหลดเต็มจอ: โค้ดหน้าโหลดอยู่ใน index.html (window.__ld) ที่นี่แค่ส่งความคืบหน้าและสั่งเปิดม่าน ---------- */
+const setBootStep = (pct, text) => { if (!booted && !bootingOut) window.__ld?.set(pct, text); };
 
 function finishBoot() {
   if (booted || bootingOut) return;
   bootingOut = true;
-
-  const loader = $('#bootLoader');
-  const statusPill = $('#bootStatus');
-  const sub = $('#bootSub');
-  const fill = $('#bootFill');
-  const num = $('#bootPct');
-
-  cancelAnimationFrame(bootRaf);
-  BOOT_STEPS.forEach((k) => $(`#bootSteps [data-step="${k}"]`)?.classList.replace('now', 'done'));
-  $$('#bootSteps li').forEach((li) => { li.classList.remove('now'); li.classList.add('done'); });
-  if (fill) fill.style.transform = 'scaleX(1)';
-  if (num) num.textContent = '100%';
-  if (sub) sub.textContent = latest && Object.keys(latest).length ? 'พร้อมใช้งานแล้ว' : 'เชื่อมต่อไม่สำเร็จ กำลังลองใหม่เบื้องหลัง';
-  if (statusPill) statusPill.classList.add('ok');
-
-  if (reduce) {
-    booted = true;
-    loader.classList.add('done');
-    document.body.classList.add('is-ready');
-    releaseLoaders();
-    return;
-  }
-
-  // ให้เห็น 100% และเครื่องหมายถูกครบสั้น ๆ ก่อนเปิดม่าน
-  const elapsed = performance.now() - bootStart;
-  const wait = Math.max(520, 900 - elapsed);
-
-  setTimeout(() => {
-    applyStagger($(`#view-${activeTab}`));
-    document.body.classList.add('is-ready', 'is-booting');
-    syncMenuIndicators();
-    loader.classList.add('is-exiting');
-    // หน้าโหลดหลักเลื่อนออก -> ตัวโหลดประจำแต่ละส่วนค่อยจางออกทีละส่วน -> เนื้อหาไหลเข้าต่อกัน
-    setTimeout(releaseLoaders, 950);
-    setTimeout(() => {
-      booted = true;
-      loader.classList.add('done');
-      document.body.classList.remove('is-booting');
-    }, 820);
-  }, wait);
+  window.__ld.finish(
+    Object.keys(latest).length > 0,
+    () => { // เริ่มเปิดม่าน: เนื้อหาหน้าแรกเริ่มไหลเข้าพร้อมกัน
+      applyStagger($(`#view-${activeTab}`));
+      document.body.classList.add('is-ready', 'is-booting');
+      syncMenuIndicators();
+    },
+    releaseLoaders,
+    () => { booted = true; document.body.classList.remove('is-booting'); }
+  );
 }
 
 /* ---------- ตัวโหลดประจำส่วน (วงโคจรกลางองค์ประกอบ) ต่อเนื่องจากหน้าโหลดหลัก ---------- */
@@ -753,12 +685,31 @@ function buildServiceGroups() {
               <ul class="rows"><li><span>กำลังเชื่อมต่อ</span><b>รอผล...</b></li></ul>
               <div class="metrics"><span class="m-ms">— ms</span><span class="m-http">HTTP —</span><span class="m-up">—</span></div>
               <div class="bars"></div>
+              <div class="bars-cap"><span></span><span>ตอนนี้</span></div>
             </article>`
           )
           .join('')}
       </div>
     </div>`;
   }).join('');
+}
+
+let barRange = '6h';
+const BAR_WIN = { '1h': 3600e3, '6h': 6 * 3600e3, '24h': 24 * 3600e3 };
+const BAR_CAP = { '1h': '1 ชม.ที่แล้ว', '6h': '6 ชม.ที่แล้ว', '24h': '24 ชม.ที่แล้ว', '7d': '7 วันที่แล้ว', '30d': '30 วันที่แล้ว' };
+
+/** แบ่งแท่งตามช่วงเวลาที่เลือก: ≤24 ชม. แบ่งตามเวลาจริง 36 ช่อง · 7/30 วัน 1 แท่ง = 1 วัน */
+function cardBars(svc, recs) {
+  if (barRange === '7d' || barRange === '30d') {
+    return periodBuckets(barRange === '7d' ? 'week' : 'month').map((b) => {
+      const a = aggDays(b.days, svc.id);
+      return a.u + a.w + a.d ? buildAggSlice(svc, b) : null;
+    });
+  }
+  const N = 36, win = BAR_WIN[barRange], from = Date.now() - win, w = win / N;
+  const bins = Array.from({ length: N }, () => []);
+  for (const r of recs) if (r.t >= from) bins[Math.min(N - 1, Math.floor((r.t - from) / w))].push(r);
+  return bins.map((g) => (g.length ? buildSliceInfo(svc.id, g) : null));
 }
 
 function updateServiceCard(svc, recs = validRecs()) {
@@ -788,17 +739,18 @@ function updateServiceCard(svc, recs = validRecs()) {
   const ok = recs.filter((x) => x.s[idx] !== 'd').length;
   $('.m-up', card).textContent = recs.length ? `ปกติ ${((ok / recs.length) * 100).toFixed(ok === recs.length ? 0 : 1)}%` : '—';
 
-  const last = recs.slice(-36);
-  const barsSig = last.map((x) => `${x.t}:${x.s[idx]}`).join('|');
+  const slices = cardBars(svc, recs);
+  const barsSig = barRange + '|' + slices.map((x) => (x ? `${x.startT}:${x.state}:${x.counts.down}` : '-')).join('|');
   const barsEl = $('.bars', card);
   if (barsEl._sig !== barsSig) {
     barsEl._sig = barsSig;
-    barsEl._slices = last.map((x) => buildSliceInfo(svc.id, [x]));
-    const pad = Math.max(0, 36 - last.length);
-    barsEl.innerHTML =
-      '<i class="bar nil"></i>'.repeat(pad) +
-      barsEl._slices.map((sl, k) => `<i class="bar ${sl.state}" data-tick="b:${esc(svc.id)}:${k}" tabindex="0" aria-label="${esc(svc.name)} ${esc(timeOnly(sl.startT))} ${esc(LABEL[sl.state])}"></i>`).join('');
+    barsEl._slices = slices;
+    barsEl.innerHTML = slices.map((sl, k) => (sl
+      ? `<i class="bar ${sl.state}" style="--bi:${k}" data-tick="b:${esc(svc.id)}:${k}" tabindex="0" aria-label="${esc(svc.name)} ${esc(timeOnly(sl.startT))} ${esc(sl.stateLabel || LABEL[sl.state])}"></i>`
+      : `<i class="bar nil" style="--bi:${k}"></i>`)).join('');
   }
+  const cap = $('.bars-cap span', card);
+  if (cap && cap.textContent !== BAR_CAP[barRange]) cap.textContent = BAR_CAP[barRange];
 }
 
 function updateCategoryCounts() {
@@ -1854,39 +1806,9 @@ function renderAll() {
   renderReports();
 }
 
-/* ---------- ออร่าฝุ่นรอบจอ: เข้าเมื่อเริ่มอัปเดต → เปลี่ยนสีตามผลลัพธ์ → ออก (ทุกรอบอัตโนมัติ) ---------- */
-let auraTimer = 0;
-let auraSince = 0;
-const toneName = () => document.body.dataset.tone || 'ok';
-function auraOn() {
-  const el = $('#aura');
-  if (!el) return;
-  clearTimeout(auraTimer);
-  el.dataset.err = '0';
-  el.dataset.tone = toneName();
-  auraSince = performance.now();
-  el.classList.add('on');
-  dustIn(toneName());
-  auraTimer = setTimeout(() => auraOff(false), 12000); // กันค้างถ้าไม่มีผลตอบกลับ
-}
-function auraOff(failed = false) {
-  const el = $('#aura');
-  if (!el) return;
-  const t = failed ? 'bad' : toneName(); // เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ = แดง
-  el.dataset.err = failed ? '1' : '0';
-  el.dataset.tone = t;
-  dustTone(t);
-  const hold = Math.max(0, 1100 - (performance.now() - auraSince)); // ให้เห็นสีผลลัพธ์ชัด ๆ ก่อนจางออก
-  clearTimeout(auraTimer);
-  auraTimer = setTimeout(() => {
-    dustOut();
-    el.classList.remove('on');
-  }, hold);
-}
-
 function setRefreshBusy(on) {
   $('#refresh').classList.toggle('busy', on);
-  if (on) $('#refreshTxt').textContent = 'กำลังอัปเดต…';
+  if (on) { $('#refreshTxt').textContent = 'กำลังซิงก์…'; ringNum = -1; }
 }
 
 /**
@@ -1899,7 +1821,6 @@ async function refreshData() {
   busySince = performance.now();
   setRefreshBusy(true);
   setLoadingBar(true);
-  auraOn();
   const prevT = lastCheckAt;
   let failed = false;
 
@@ -1921,7 +1842,6 @@ async function refreshData() {
     showViewerConnectionNotice(err);
     nextAt = Date.now() + 4000;
   } finally {
-    auraOff(failed);
     busy = false;
     setRefreshBusy(false);
     setLoadingBar(false);
@@ -1936,12 +1856,28 @@ function setSseState(online, labelOverride, isPushStream = online) {
   $('#sseTxt').textContent = labelOverride || (online ? 'เรียลไทม์' : 'กำลังเชื่อม');
 }
 
+const RING_C = 2 * Math.PI * 15;
+let ringNum = -1;
+function paintRing() {
+  requestAnimationFrame(paintRing);
+  const fg = $('#ringFg');
+  if (!fg) return;
+  const left = Math.max(0, nextAt - Date.now());
+  if (busy) { fg.style.strokeDashoffset = ''; return; }
+  fg.style.strokeDashoffset = String(RING_C * (1 - Math.min(1, left / REFRESH_MS)));
+  const sec = Math.ceil(left / 1000);
+  if (sec !== ringNum) {
+    ringNum = sec;
+    const n = $('#rfNum');
+    n.textContent = String(sec);
+    n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick');
+    $('#refreshTxt').textContent = sec > 0 ? `อีก ${sec} วินาที` : 'กำลังอัปเดต…';
+  }
+}
+
 function tickRing() {
   const now = Date.now();
   const left = Math.max(0, nextAt - now);
-  const C = 2 * Math.PI * 15;
-  $('#ringFg').style.strokeDashoffset = busy ? 0 : C * (1 - left / REFRESH_MS);
-  if (!busy) $('#refreshTxt').textContent = left > 0 ? `อีก ${Math.ceil(left / 1000)} วิ` : 'กำลังอัปเดต…';
   $('#clock').textContent = new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'medium' });
   renderSyncStrip();
   if (busy && performance.now() - busySince > 30000) busy = false; // กันค้างถาวรถ้าคำขอหลุดกลางทาง
@@ -1959,7 +1895,6 @@ function wakeRefresh() {
 /* ---------- เริ่มทำงาน ---------- */
 async function init() {
   hydrateIcons();
-  initAuraDust($('#auraDust'));
   buildRadar();
   buildServiceGroups();
   initReport();
@@ -2111,6 +2046,12 @@ async function init() {
     $$('#nodeFilter button').forEach((x) => x.classList.toggle('on', x === b));
     renderNodes();
   });
+  $('#barRange').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    barRange = b.dataset.br;
+    $$('#barRange button').forEach((x) => x.classList.toggle('on', x === b));
+    renderServices();
+  });
   $('#catFilter').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     catFilter = b.dataset.c;
@@ -2172,13 +2113,10 @@ async function init() {
     if (snap.mode === 'daemon') {
       openStream({
         onSnapshot: (s) => {
-          if (!$('#aura').classList.contains('on')) auraOn();
           applyServerSnapshot(s);
-          auraOff(false);
         },
         onProbing: (p) => {
           setLoadingBar(Boolean(p?.probing));
-          if (p?.probing) auraOn(); // เซิร์ฟเวอร์เริ่มตรวจรอบใหม่ -> ฝุ่นออร่าเข้า
         },
         onReports: (p) => {
           if (Array.isArray(p?.reports)) {
@@ -2199,6 +2137,7 @@ async function init() {
   }
 
   setInterval(tickRing, 250);
+  requestAnimationFrame(paintRing);
   document.addEventListener('visibilitychange', wakeRefresh);
   addEventListener('focus', wakeRefresh);
   addEventListener('online', wakeRefresh);

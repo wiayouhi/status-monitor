@@ -1,0 +1,16 @@
+Type,"Friendly Name",URL/IP,Interval,"Keyword Type","Keyword Value",Port,Tags
+HTTP,ทั้งระบบ,http://78.154.103.10:17605/ping/all,5,,,,music
+HTTP,"บอท Discord",http://78.154.103.10:17605/ping/bot,5,,,,music
+HTTP,Lavalink,http://78.154.103.10:17605/ping/lavalink,5,,,,music
+HTTP,ตัวเล่นเพลง,http://78.154.103.10:17605/ping/player,5,,,,music
+HTTP,เว็บเซิร์ฟเวอร์,http://78.154.103.10:17605/ping/web,5,,,,infra
+HTTP,ที่เก็บข้อมูล,http://78.154.103.10:17605/ping/data,5,,,,infra
+HTTP,"API รับซอง",http://78.154.103.10:17605/ping/donate,5,,,,infra
+HTTP,"Health Check",http://78.154.103.10:17605/healthz,5,,,,infra
+HTTP,ข้อมูลสดบอท,http://78.154.103.10:17605/status/data,5,,,,infra
+HTTP,หน้าแรก,http://78.154.103.10:17605,5,,,,page
+HTTP,"หน้ารวมลิงก์ Ping",http://78.154.103.10:17605/ping,5,,,,page
+HTTP,หน้าสถานะหลัก,http://78.154.103.10:17605/status,5,,,,page
+HTTP,เพลงที่ขอ,http://78.154.103.10:17605/songs,5,,,,page
+HTTP,อัปเดต,http://78.154.103.10:17605/updates,5,,,,page
+HTTP,แปลงลิงก์,http://78.154.103.10:17605/convert,5,,,,page
